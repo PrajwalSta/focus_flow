@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/world_clock.dart';
-import '../../../services/timezone_service.dart';
+import '../../../services/clock/timezone_service.dart';
 
 class WorldClockCard extends StatelessWidget {
   final WorldClock clock;

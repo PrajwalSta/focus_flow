@@ -4,7 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../l10n/app_localizations.dart';
 
 import '../../models/schedule_model.dart';
-import '../../services/local_notification_service.dart';
+import '../../services/notifications/local_notification_service.dart';
 import '../../services/profile/profile_service.dart';
 import '../theme/app_constants.dart';
 import '../widgets/schedule/add_schedule_sheet.dart';

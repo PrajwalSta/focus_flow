@@ -54,7 +54,7 @@ class _LoginScreenState
   void initState() {
     super.initState();
 
-    _checkBiometricLogin();
+    _initializeLoginScreen();
   }
 
   @override
@@ -62,10 +62,16 @@ class _LoginScreenState
     emailController.dispose();
     passwordController.dispose();
 
-    biometricAuthService
-        .cancelAuthentication();
+    biometricAuthService.cancelAuthentication();
 
     super.dispose();
+  }
+
+  // ==========================================================
+  // INITIALIZE LOGIN SCREEN
+  // ==========================================================
+  Future<void> _initializeLoginScreen() async {
+    await _checkBiometricLogin();
   }
 
   // ==========================================================
@@ -86,10 +92,10 @@ class _LoginScreenState
           content: Text(
             message,
           ),
-          backgroundColor:
-              isError
-                  ? Colors.redAccent
-                  : Colors.green,
+          backgroundColor: isError
+              ? Colors.redAccent
+              : Colors.green,
+          behavior: SnackBarBehavior.floating,
         ),
       );
   }
@@ -98,10 +104,15 @@ class _LoginScreenState
   // CHECK BIOMETRIC LOGIN
   // ==========================================================
   Future<void> _checkBiometricLogin() async {
+    if (mounted) {
+      setState(() {
+        isCheckingBiometrics = true;
+      });
+    }
+
     try {
       final bool enabled =
-          await biometricSettingService
-              .isEnabled();
+          await biometricSettingService.isEnabled();
 
       final bool available =
           await biometricAuthService
@@ -111,9 +122,25 @@ class _LoginScreenState
           await biometricAuthService
               .getBiometricName();
 
+      final SupabaseClient supabase =
+          Supabase.instance.client;
+
+      /*
+       * Supabase restores its saved session during
+       * Supabase.initialize() in main.dart.
+       *
+       * If the user used auth.signOut(), this value
+       * will be null and biometric login must not
+       * be shown.
+       */
       final Session? session =
-          Supabase.instance.client.auth
-              .currentSession;
+          supabase.auth.currentSession;
+
+      final User? user =
+          supabase.auth.currentUser;
+
+      final bool validSavedSession =
+          session != null && user != null;
 
       debugPrint(
         'Biometric enabled: $enabled',
@@ -124,8 +151,12 @@ class _LoginScreenState
       );
 
       debugPrint(
+        'Biometric name: $name',
+      );
+
+      debugPrint(
         'Saved Supabase session: '
-        '${session != null}',
+        '$validSavedSession',
       );
 
       if (!mounted) {
@@ -136,7 +167,7 @@ class _LoginScreenState
         biometricName = name;
         isBiometricEnabled = enabled;
         isBiometricAvailable = available;
-        hasSavedSession = session != null;
+        hasSavedSession = validSavedSession;
         isCheckingBiometrics = false;
       });
     } catch (error, stackTrace) {
@@ -154,6 +185,7 @@ class _LoginScreenState
       }
 
       setState(() {
+        biometricName = 'Biometric';
         isBiometricEnabled = false;
         isBiometricAvailable = false;
         hasSavedSession = false;
@@ -166,8 +198,7 @@ class _LoginScreenState
   // EMAIL AND PASSWORD LOGIN
   // ==========================================================
   Future<void> loginUser() async {
-    if (isLoading ||
-        isBiometricLoading) {
+    if (isLoading || isBiometricLoading) {
       return;
     }
 
@@ -179,19 +210,17 @@ class _LoginScreenState
     final String password =
         passwordController.text;
 
-    if (email.isEmpty ||
-        password.isEmpty) {
+    if (email.isEmpty || password.isEmpty) {
       _showMessage(
-        'Please enter email and password',
+        'Please enter email and password.',
       );
 
       return;
     }
 
-    if (!email.contains('@') ||
-        !email.contains('.')) {
+    if (!_isValidEmail(email)) {
       _showMessage(
-        'Please enter a valid email address',
+        'Please enter a valid email address.',
       );
 
       return;
@@ -202,9 +231,11 @@ class _LoginScreenState
     });
 
     try {
+      final SupabaseClient supabase =
+          Supabase.instance.client;
+
       final AuthResponse response =
-          await Supabase.instance.client.auth
-              .signInWithPassword(
+          await supabase.auth.signInWithPassword(
         email: email,
         password: password,
       );
@@ -215,8 +246,7 @@ class _LoginScreenState
       final Session? session =
           response.session;
 
-      if (user == null ||
-          session == null) {
+      if (user == null || session == null) {
         throw const AuthException(
           'Login failed. No valid session was created.',
         );
@@ -230,6 +260,20 @@ class _LoginScreenState
         'Logged-in user ID: ${user.id}',
       );
 
+      /*
+       * Verify that Supabase now contains the
+       * authenticated session.
+       */
+      final bool sessionSaved =
+          supabase.auth.currentSession != null &&
+              supabase.auth.currentUser != null;
+
+      if (!sessionSaved) {
+        throw const AuthException(
+          'The login session could not be saved.',
+        );
+      }
+
       if (!mounted) {
         return;
       }
@@ -238,51 +282,16 @@ class _LoginScreenState
         hasSavedSession = true;
       });
 
-      Navigator.of(context)
-          .pushAndRemoveUntil(
-        MaterialPageRoute<void>(
-          builder: (_) =>
-              const MainScreen(),
-        ),
-        (
-          Route<dynamic> route,
-        ) =>
-            false,
-      );
+      _openMainScreen();
     } on AuthException catch (error) {
       if (!mounted) {
         return;
       }
 
-      String message =
-          error.message;
-
-      final String lowerMessage =
-          error.message.toLowerCase();
-
-      if (lowerMessage.contains(
-            'invalid login credentials',
-          ) ||
-          lowerMessage.contains(
-            'invalid credentials',
-          )) {
-        message =
-            'Incorrect email or password.';
-      } else if (lowerMessage.contains(
-        'email not confirmed',
-      )) {
-        message =
-            'Please confirm your email before logging in.';
-      }
-
       _showMessage(
-        message,
+        _getAuthErrorMessage(error),
       );
     } catch (error, stackTrace) {
-      if (!mounted) {
-        return;
-      }
-
       debugPrint(
         'Login failed: $error',
       );
@@ -290,6 +299,10 @@ class _LoginScreenState
       debugPrintStack(
         stackTrace: stackTrace,
       );
+
+      if (!mounted) {
+        return;
+      }
 
       _showMessage(
         'Login failed. Please try again.',
@@ -304,11 +317,66 @@ class _LoginScreenState
   }
 
   // ==========================================================
+  // VALIDATE EMAIL
+  // ==========================================================
+  bool _isValidEmail(
+    String email,
+  ) {
+    final RegExp emailPattern =
+        RegExp(
+      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+    );
+
+    return emailPattern.hasMatch(email);
+  }
+
+  // ==========================================================
+  // AUTH ERROR MESSAGE
+  // ==========================================================
+  String _getAuthErrorMessage(
+    AuthException error,
+  ) {
+    final String lowerMessage =
+        error.message.toLowerCase();
+
+    if (lowerMessage.contains(
+          'invalid login credentials',
+        ) ||
+        lowerMessage.contains(
+          'invalid credentials',
+        )) {
+      return 'Incorrect email or password.';
+    }
+
+    if (lowerMessage.contains(
+      'email not confirmed',
+    )) {
+      return 'Please confirm your email before logging in.';
+    }
+
+    if (lowerMessage.contains(
+      'network',
+    )) {
+      return 'Unable to connect. Check your internet connection.';
+    }
+
+    if (lowerMessage.contains(
+          'too many requests',
+        ) ||
+        lowerMessage.contains(
+          'rate limit',
+        )) {
+      return 'Too many login attempts. Please wait and try again.';
+    }
+
+    return error.message;
+  }
+
+  // ==========================================================
   // BIOMETRIC LOGIN
   // ==========================================================
   Future<void> _loginWithBiometrics() async {
-    if (isBiometricLoading ||
-        isLoading) {
+    if (isBiometricLoading || isLoading) {
       return;
     }
 
@@ -320,10 +388,15 @@ class _LoginScreenState
 
     try {
       final bool enabled =
-          await biometricSettingService
-              .isEnabled();
+          await biometricSettingService.isEnabled();
 
       if (!enabled) {
+        if (mounted) {
+          setState(() {
+            isBiometricEnabled = false;
+          });
+        }
+
         throw Exception(
           'Biometric login is disabled. '
           'Enable it from Privacy and Security settings.',
@@ -335,8 +408,14 @@ class _LoginScreenState
               .isBiometricAvailable();
 
       if (!available) {
+        if (mounted) {
+          setState(() {
+            isBiometricAvailable = false;
+          });
+        }
+
         throw Exception(
-          'Face ID or fingerprint is not available. '
+          '$biometricName is not available. '
           'Check your device biometric settings.',
         );
       }
@@ -347,7 +426,11 @@ class _LoginScreenState
       final Session? savedSession =
           supabase.auth.currentSession;
 
-      if (savedSession == null) {
+      final User? savedUser =
+          supabase.auth.currentUser;
+
+      if (savedSession == null ||
+          savedUser == null) {
         if (mounted) {
           setState(() {
             hasSavedSession = false;
@@ -356,8 +439,7 @@ class _LoginScreenState
 
         throw Exception(
           'No saved login session was found. '
-          'Log in with email and password first, '
-          'then use Lock App instead of Sign Out.',
+          'Log in with email and password first.',
         );
       }
 
@@ -372,38 +454,62 @@ class _LoginScreenState
         );
       }
 
-      AuthResponse? refreshedResponse;
+      Session? activeSession =
+          supabase.auth.currentSession;
 
+      User? activeUser =
+          supabase.auth.currentUser;
+
+      /*
+       * Try to refresh the Supabase access token.
+       *
+       * If refreshing fails because the device is
+       * temporarily offline, continue only when the
+       * local session and user are still available.
+       */
       try {
-        refreshedResponse =
-            await supabase.auth
-                .refreshSession();
+        final AuthResponse refreshResponse =
+            await supabase.auth.refreshSession();
+
+        activeSession =
+            refreshResponse.session ??
+                supabase.auth.currentSession;
+
+        activeUser =
+            refreshResponse.user ??
+                supabase.auth.currentUser;
       } on AuthException catch (error) {
         debugPrint(
           'Session refresh failed: '
           '${error.message}',
         );
 
-        /*
-         * The locally restored session may
-         * still be valid when the device is
-         * temporarily offline.
-         */
-        if (supabase.auth.currentSession ==
-                null ||
-            supabase.auth.currentUser ==
-                null) {
+        activeSession =
+            supabase.auth.currentSession;
+
+        activeUser =
+            supabase.auth.currentUser;
+
+        if (activeSession == null ||
+            activeUser == null) {
+          rethrow;
+        }
+      } catch (error) {
+        debugPrint(
+          'Session refresh exception: $error',
+        );
+
+        activeSession =
+            supabase.auth.currentSession;
+
+        activeUser =
+            supabase.auth.currentUser;
+
+        if (activeSession == null ||
+            activeUser == null) {
           rethrow;
         }
       }
-
-      final Session? activeSession =
-          refreshedResponse?.session ??
-              supabase.auth.currentSession;
-
-      final User? activeUser =
-          refreshedResponse?.user ??
-              supabase.auth.currentUser;
 
       if (activeSession == null ||
           activeUser == null) {
@@ -421,18 +527,17 @@ class _LoginScreenState
         return;
       }
 
-      Navigator.of(context)
-          .pushAndRemoveUntil(
-        MaterialPageRoute<void>(
-          builder: (_) =>
-              const MainScreen(),
-        ),
-        (
-          Route<dynamic> route,
-        ) =>
-            false,
-      );
+      setState(() {
+        hasSavedSession = true;
+      });
+
+      _openMainScreen();
     } on AuthException catch (error) {
+      debugPrint(
+        'Biometric session error: '
+        '${error.message}',
+      );
+
       if (!mounted) {
         return;
       }
@@ -458,14 +563,18 @@ class _LoginScreenState
         return;
       }
 
-      _showMessage(
-        error
-            .toString()
-            .replaceFirst(
-              'Exception: ',
-              '',
-            ),
-      );
+      /*
+       * Do not set hasSavedSession to false when
+       * the user only cancelled Touch ID or when
+       * biometric authentication was unsuccessful.
+       */
+      final String message =
+          error.toString().replaceFirst(
+                'Exception: ',
+                '',
+              );
+
+      _showMessage(message);
     } finally {
       if (mounted) {
         setState(() {
@@ -473,6 +582,26 @@ class _LoginScreenState
         });
       }
     }
+  }
+
+  // ==========================================================
+  // OPEN MAIN SCREEN
+  // ==========================================================
+  void _openMainScreen() {
+    if (!mounted) {
+      return;
+    }
+
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            const MainScreen(),
+      ),
+      (
+        Route<dynamic> route,
+      ) =>
+          false,
+    );
   }
 
   // ==========================================================
@@ -493,79 +622,58 @@ class _LoginScreenState
   // BIOMETRIC BUTTON
   // ==========================================================
   Widget _buildBiometricButton() {
-    return Column(
-      children: [
-        SizedBox(
-          width: double.infinity,
-          height: 56,
-          child: OutlinedButton.icon(
-            onPressed:
-                isLoading ||
-                        isBiometricLoading
-                    ? null
-                    : _loginWithBiometrics,
-            style: OutlinedButton.styleFrom(
-              foregroundColor:
-                  AppColors.secondary,
-              disabledForegroundColor:
-                  AppColors.textGrey,
-              side: BorderSide(
-                color: AppColors.secondary
-                    .withValues(
-                  alpha: 0.70,
-                ),
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius:
-                    BorderRadius.circular(
-                  16,
-                ),
-              ),
+    return SizedBox(
+      width: double.infinity,
+      height: 56,
+      child: OutlinedButton.icon(
+        onPressed:
+            isLoading || isBiometricLoading
+                ? null
+                : _loginWithBiometrics,
+        style: OutlinedButton.styleFrom(
+          foregroundColor:
+              AppColors.secondary,
+          disabledForegroundColor:
+              AppColors.textGrey,
+          side: BorderSide(
+            color: AppColors.secondary
+                .withValues(
+              alpha: 0.70,
             ),
-            icon: isBiometricLoading
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child:
-                        CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color:
-                          AppColors.secondary,
-                    ),
-                  )
-                : Icon(
-                    _biometricIcon,
-                    size: 28,
-                  ),
-            label: Text(
-              isBiometricLoading
-                  ? 'Authenticating...'
-                  : 'Login with $biometricName',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight:
-                    FontWeight.bold,
-              ),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius:
+                BorderRadius.circular(
+              16,
             ),
           ),
         ),
-
-        if (!hasSavedSession) ...[
-          const SizedBox(
-            height: 8,
+        icon: isBiometricLoading
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child:
+                    CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color:
+                      AppColors.secondary,
+                ),
+              )
+            : Icon(
+                _biometricIcon,
+                size: 28,
+              ),
+        label: Text(
+          isBiometricLoading
+              ? 'Authenticating...'
+              : 'Login with $biometricName',
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight:
+                FontWeight.bold,
           ),
-          const Text(
-            'Log in normally once to activate biometric login.',
-            textAlign:
-                TextAlign.center,
-            style: TextStyle(
-              color:
-                  AppColors.textGrey,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ],
+        ),
+      ),
     );
   }
 
@@ -588,9 +696,14 @@ class _LoginScreenState
         isLoading ||
             isBiometricLoading;
 
+    final bool showBiometricButton =
+        !isCheckingBiometrics &&
+            isBiometricEnabled &&
+            isBiometricAvailable &&
+            hasSavedSession;
+
     return PopScope(
-      canPop:
-          !controlsDisabled,
+      canPop: !controlsDisabled,
       child: Scaffold(
         backgroundColor:
             Theme.of(context)
@@ -598,8 +711,7 @@ class _LoginScreenState
         body: AuthBackground(
           child: SafeArea(
             child: Center(
-              child:
-                  SingleChildScrollView(
+              child: SingleChildScrollView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior
                         .onDrag,
@@ -609,14 +721,12 @@ class _LoginScreenState
                       horizontalPadding,
                   vertical: 20,
                 ),
-                child:
-                    ConstrainedBox(
+                child: ConstrainedBox(
                   constraints:
                       const BoxConstraints(
                     maxWidth: 430,
                   ),
-                  child:
-                      AutofillGroup(
+                  child: AutofillGroup(
                     child: Column(
                       children: [
                         SizedBox(
@@ -714,11 +824,9 @@ class _LoginScreenState
                                           ),
                                         );
                                       },
-                            child:
-                                const Text(
+                            child: const Text(
                               'Forgot Password?',
-                              style:
-                                  TextStyle(
+                              style: TextStyle(
                                 color:
                                     AppColors.secondary,
                                 fontWeight:
@@ -743,17 +851,15 @@ class _LoginScreenState
                         ),
 
                         /*
-                         * Show biometric login when:
+                         * The biometric button is displayed only
+                         * when all four conditions are true:
                          *
-                         * 1. User enabled it in settings.
-                         * 2. Device supports biometrics.
-                         *
-                         * The saved Supabase session is
-                         * checked when the button is pressed.
+                         * 1. Biometric checking is complete.
+                         * 2. Biometric login is enabled.
+                         * 3. Biometrics are available.
+                         * 4. A Supabase session is still saved.
                          */
-                        if (!isCheckingBiometrics &&
-                            isBiometricEnabled &&
-                            isBiometricAvailable) ...[
+                        if (showBiometricButton) ...[
                           const SizedBox(
                             height: 18,
                           ),
@@ -770,6 +876,31 @@ class _LoginScreenState
                             child:
                                 CircularProgressIndicator(
                               strokeWidth: 2,
+                            ),
+                          ),
+                        ],
+
+                        /*
+                         * Biometric login can be enabled in
+                         * settings, but it cannot be used after
+                         * the user performs a complete sign out.
+                         */
+                        if (!isCheckingBiometrics &&
+                            isBiometricEnabled &&
+                            isBiometricAvailable &&
+                            !hasSavedSession) ...[
+                          const SizedBox(
+                            height: 14,
+                          ),
+                          const Text(
+                            'Log in normally first to create a '
+                            'new biometric login session.',
+                            textAlign:
+                                TextAlign.center,
+                            style: TextStyle(
+                              color:
+                                  AppColors.textGrey,
+                              fontSize: 12,
                             ),
                           ),
                         ],
@@ -803,8 +934,7 @@ class _LoginScreenState
                             const Flexible(
                               child: Text(
                                 'Don’t have an account?',
-                                style:
-                                    TextStyle(
+                                style: TextStyle(
                                   color:
                                       AppColors.textGrey,
                                 ),
@@ -825,11 +955,9 @@ class _LoginScreenState
                                             ),
                                           );
                                         },
-                              child:
-                                  const Text(
+                              child: const Text(
                                 'Sign Up',
-                                style:
-                                    TextStyle(
+                                style: TextStyle(
                                   color:
                                       AppColors.secondary,
                                   fontWeight:

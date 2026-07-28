@@ -9,7 +9,7 @@ import 'providers/language_provider.dart';
 import 'providers/theme_provider.dart';
 import 'screens/splash/splash_screen.dart';
 import 'screens/theme/app_theme.dart';
-import 'services/local_notification_service.dart';
+import 'services/notifications/local_notification_service.dart';
 
 final GlobalKey<NavigatorState> navigatorKey =
     GlobalKey<NavigatorState>();

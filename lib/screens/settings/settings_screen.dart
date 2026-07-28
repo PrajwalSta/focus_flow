@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/language_provider.dart';
 import '../../providers/theme_provider.dart';
-import '../../services/focus_mode_service.dart';
+import '../../services/focus_mode/focus_mode_service.dart';
 import '../auth/login_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../privacy/privacy_screen.dart';

@@ -11,7 +11,7 @@ import 'package:flutter_app_focus_glow/screens/widgets/settings/focus_mode/dnd_c
 import 'package:flutter_app_focus_glow/screens/widgets/settings/focus_mode/focus_header.dart';
 import 'package:flutter_app_focus_glow/screens/widgets/settings/focus_mode/focus_mode_card.dart';
 import 'package:flutter_app_focus_glow/screens/widgets/settings/focus_mode/section_title.dart';
-import 'package:flutter_app_focus_glow/services/focus_mode_service.dart';
+import 'package:flutter_app_focus_glow/services/focus_mode/focus_mode_service.dart';
 
 class FocusDndScreen extends StatefulWidget {
   const FocusDndScreen({

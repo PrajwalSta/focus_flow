@@ -1,10 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../auth/login_screen.dart';
-import '../main_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   final VoidCallback? onDone;
@@ -21,11 +19,15 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _fadeAnimation;
-  late Animation<double> _scaleAnimation;
+  late final AnimationController _controller;
+
+  late final Animation<double> _fadeAnimation;
+
+  late final Animation<double> _scaleAnimation;
 
   Timer? _navigationTimer;
+
+  bool _isNavigating = false;
 
   @override
   void initState() {
@@ -61,51 +63,72 @@ class _SplashScreenState extends State<SplashScreen>
     _controller.forward();
 
     _navigationTimer = Timer(
-      const Duration(seconds: 3),
-      _checkLoginStatus,
+      const Duration(
+        seconds: 3,
+      ),
+      _openLoginScreen,
     );
   }
 
-  void _checkLoginStatus() {
-    if (!mounted) {
+  // ==========================================================
+  // OPEN LOGIN SCREEN
+  // ==========================================================
+  void _openLoginScreen() {
+    if (!mounted || _isNavigating) {
       return;
     }
 
+    _isNavigating = true;
+
+    /*
+     * This optional callback can still be used
+     * during testing or when SplashScreen is
+     * controlled by another parent widget.
+     */
     if (widget.onDone != null) {
       widget.onDone!();
+
       return;
     }
 
-    final Session? session =
-        Supabase.instance.client.auth.currentSession;
-
-    if (session != null) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => const MainScreen(),
+    /*
+     * Always open LoginScreen after startup or
+     * refresh.
+     *
+     * Do not call Supabase signOut here. Keeping
+     * the Supabase session allows the biometric
+     * login button to unlock the saved account.
+     */
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(
+          name: '/login',
         ),
-      );
-    } else {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => const LoginScreen(),
-        ),
-      );
-    }
+        builder: (_) =>
+            const LoginScreen(),
+      ),
+    );
   }
 
   @override
   void dispose() {
     _navigationTimer?.cancel();
+
     _controller.dispose();
+
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(
+    BuildContext context,
+  ) {
+    final ThemeData theme =
+        Theme.of(context);
+
     return Scaffold(
       backgroundColor:
-          Theme.of(context).scaffoldBackgroundColor,
+          theme.scaffoldBackgroundColor,
       body: Stack(
         children: [
           Positioned(
@@ -113,93 +136,149 @@ class _SplashScreenState extends State<SplashScreen>
             left: 80,
             child: _glowCircle(
               280,
-              const Color(0x807C5CFC),
+              const Color(
+                0x807C5CFC,
+              ),
             ),
           ),
+
           Positioned(
             bottom: 140,
             right: 60,
             child: _glowCircle(
               200,
-              const Color(0x300ECDD7),
+              const Color(
+                0x300ECDD7,
+              ),
             ),
           ),
+
           Center(
             child: Column(
               mainAxisAlignment:
                   MainAxisAlignment.center,
               children: [
                 FadeTransition(
-                  opacity: _fadeAnimation,
+                  opacity:
+                      _fadeAnimation,
                   child: ScaleTransition(
-                    scale: _scaleAnimation,
+                    scale:
+                        _scaleAnimation,
                     child: Container(
                       width: 96,
                       height: 96,
-                      decoration: BoxDecoration(
+                      decoration:
+                          BoxDecoration(
                         borderRadius:
-                            BorderRadius.circular(24),
+                            BorderRadius.circular(
+                          24,
+                        ),
                         gradient:
                             const LinearGradient(
                           colors: [
-                            Color(0xFF1E1445),
-                            Color(0xFF2A1B6B),
+                            Color(
+                              0xFF1E1445,
+                            ),
+                            Color(
+                              0xFF2A1B6B,
+                            ),
                           ],
                         ),
-                        boxShadow: const [
+                        boxShadow:
+                            const [
                           BoxShadow(
-                            color: Color(0x557C5CFC),
-                            blurRadius: 30,
+                            color:
+                                Color(
+                              0x557C5CFC,
+                            ),
+                            blurRadius:
+                                30,
                           ),
                         ],
                       ),
-                      child: const Icon(
-                        Icons.hourglass_bottom,
-                        color: Colors.white,
+                      child:
+                          const Icon(
+                        Icons
+                            .hourglass_bottom,
+                        color:
+                            Colors.white,
                         size: 40,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
-                const Text(
+
+                const SizedBox(
+                  height: 20,
+                ),
+
+                Text(
                   'FocusFlow',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
+                  style:
+                      theme
+                          .textTheme
+                          .headlineMedium
+                          ?.copyWith(
+                            fontSize: 28,
+                            fontWeight:
+                                FontWeight.bold,
+                          ),
                 ),
-                const SizedBox(height: 4),
-                const Text(
+
+                const SizedBox(
+                  height: 4,
+                ),
+
+                Text(
                   'Smart Life Scheduler',
-                  style: TextStyle(
-                    fontSize: 10,
-                    letterSpacing: 2,
-                    color: Colors.grey,
-                  ),
+                  style:
+                      theme
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(
+                            fontSize: 10,
+                            letterSpacing: 2,
+                            color:
+                                Colors.grey,
+                          ),
                 ),
-                const SizedBox(height: 40),
+
+                const SizedBox(
+                  height: 40,
+                ),
+
                 Row(
                   mainAxisAlignment:
                       MainAxisAlignment.center,
-                  children: List.generate(
+                  children:
+                      List.generate(
                     3,
-                    (index) {
+                    (
+                      int index,
+                    ) {
                       return AnimatedContainer(
-                        duration: const Duration(
-                          milliseconds: 500,
+                        duration:
+                            const Duration(
+                          milliseconds:
+                              500,
                         ),
                         margin:
-                            const EdgeInsets.symmetric(
+                            const EdgeInsets
+                                .symmetric(
                           horizontal: 3,
                         ),
                         width: 6,
                         height: 6,
-                        decoration: BoxDecoration(
-                          color: Colors.deepPurple
-                              .withValues(alpha: 0.7),
-                          shape: BoxShape.circle,
+                        decoration:
+                            BoxDecoration(
+                          color:
+                              Colors
+                                  .deepPurple
+                                  .withValues(
+                            alpha: 0.7,
+                          ),
+                          shape:
+                              BoxShape.circle,
                         ),
                       );
                     },
@@ -220,9 +299,12 @@ class _SplashScreenState extends State<SplashScreen>
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
+      decoration:
+          BoxDecoration(
+        shape:
+            BoxShape.circle,
+        gradient:
+            RadialGradient(
           colors: [
             color,
             Colors.transparent,

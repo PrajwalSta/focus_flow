@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../data/timezone_database.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/world_clock.dart';
-import '../../services/world_clock_service.dart';
+import '../../services/clock/world_clock_service.dart';
 import '../widgets/clocks/world_clock_card.dart';
 
 class WorldClocksScreen extends StatefulWidget {

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
@@ -13,6 +11,48 @@ class BiometricAuthService {
   final LocalAuthentication _localAuth =
       LocalAuthentication();
 
+  /*
+   * Indicates whether a biometric system dialog
+   * is currently active.
+   *
+   * main.dart can use this value to prevent the
+   * automatic lock screen from opening again while
+   * Face ID, Touch ID or fingerprint authentication
+   * is already running.
+   */
+  bool _isAuthenticating = false;
+
+  bool get isAuthenticating =>
+      _isAuthenticating;
+
+  // ==========================================================
+  // PLATFORM HELPERS
+  // ==========================================================
+
+  bool get _isIOS {
+    return !kIsWeb &&
+        defaultTargetPlatform ==
+            TargetPlatform.iOS;
+  }
+
+  bool get _isAndroid {
+    return !kIsWeb &&
+        defaultTargetPlatform ==
+            TargetPlatform.android;
+  }
+
+  bool get _isMacOS {
+    return !kIsWeb &&
+        defaultTargetPlatform ==
+            TargetPlatform.macOS;
+  }
+
+  bool get _isWindows {
+    return !kIsWeb &&
+        defaultTargetPlatform ==
+            TargetPlatform.windows;
+  }
+
   // ==========================================================
   // CHECK PLATFORM SUPPORT
   // ==========================================================
@@ -21,10 +61,10 @@ class BiometricAuthService {
       return false;
     }
 
-    return Platform.isIOS ||
-        Platform.isAndroid ||
-        Platform.isMacOS ||
-        Platform.isWindows;
+    return _isIOS ||
+        _isAndroid ||
+        _isMacOS ||
+        _isWindows;
   }
 
   // ==========================================================
@@ -37,16 +77,28 @@ class BiometricAuthService {
 
     try {
       final bool isDeviceSupported =
-          await _localAuth.isDeviceSupported();
+          await _localAuth
+              .isDeviceSupported();
 
       if (!isDeviceSupported) {
+        debugPrint(
+          'Biometric authentication is not '
+          'supported by this device.',
+        );
+
         return false;
       }
 
       final bool canCheckBiometrics =
-          await _localAuth.canCheckBiometrics;
+          await _localAuth
+              .canCheckBiometrics;
 
       if (!canCheckBiometrics) {
+        debugPrint(
+          'The device cannot currently check '
+          'biometric authentication.',
+        );
+
         return false;
       }
 
@@ -63,8 +115,8 @@ class BiometricAuthService {
       return false;
     } catch (error, stackTrace) {
       debugPrint(
-        'Unexpected biometric availability error: '
-        '$error',
+        'Unexpected biometric availability '
+        'error: $error',
       );
 
       debugPrintStack(
@@ -149,18 +201,23 @@ class BiometricAuthService {
   // GET DISPLAY NAME
   // ==========================================================
   Future<String> getBiometricName() async {
+    if (!isSupportedPlatform) {
+      return 'Biometric Login';
+    }
+
     final List<BiometricType> biometrics =
         await getAvailableBiometrics();
 
     if (biometrics.contains(
       BiometricType.face,
     )) {
-      return Platform.isIOS
+      return _isIOS
           ? 'Face ID'
           : 'Face Recognition';
     }
 
-    if (biometrics.contains(
+    final bool fingerprintAvailable =
+        biometrics.contains(
           BiometricType.fingerprint,
         ) ||
         biometrics.contains(
@@ -168,9 +225,10 @@ class BiometricAuthService {
         ) ||
         biometrics.contains(
           BiometricType.weak,
-        )) {
-      if (Platform.isMacOS ||
-          Platform.isIOS) {
+        );
+
+    if (fingerprintAvailable) {
+      if (_isMacOS || _isIOS) {
         return 'Touch ID';
       }
 
@@ -181,9 +239,10 @@ class BiometricAuthService {
   }
 
   // ==========================================================
-  // GET BIOMETRIC ICON
+  // GET BIOMETRIC DESCRIPTION
   // ==========================================================
-  Future<String> getBiometricDescription() async {
+  Future<String>
+      getBiometricDescription() async {
     final String name =
         await getBiometricName();
 
@@ -213,26 +272,46 @@ class BiometricAuthService {
   }) async {
     if (!isSupportedPlatform) {
       throw Exception(
-        'Biometric authentication is not supported on this platform.',
+        'Biometric authentication is not '
+        'supported on this platform.',
       );
     }
 
+    /*
+     * Prevent another authentication request while
+     * a biometric system dialog is already open.
+     */
+    if (_isAuthenticating) {
+      debugPrint(
+        'Biometric authentication request ignored '
+        'because authentication is already running.',
+      );
+
+      return false;
+    }
+
+    _isAuthenticating = true;
+
     try {
       final bool supported =
-          await _localAuth.isDeviceSupported();
+          await _localAuth
+              .isDeviceSupported();
 
       if (!supported) {
         throw Exception(
-          'This device does not support biometric authentication.',
+          'This device does not support '
+          'biometric authentication.',
         );
       }
 
       final bool canCheckBiometrics =
-          await _localAuth.canCheckBiometrics;
+          await _localAuth
+              .canCheckBiometrics;
 
       if (!canCheckBiometrics) {
         throw Exception(
-          'Biometric authentication is not available on this device.',
+          'Biometric authentication is not '
+          'available on this device.',
         );
       }
 
@@ -241,7 +320,7 @@ class BiometricAuthService {
 
       if (biometrics.isEmpty) {
         throw Exception(
-          Platform.isIOS
+          _isIOS
               ? 'Face ID or Touch ID is not enrolled. '
                   'Configure it in iPhone Settings.'
               : 'No biometric authentication is enrolled. '
@@ -259,24 +338,29 @@ class BiometricAuthService {
             authenticationReason,
         options:
             const AuthenticationOptions(
+          /*
+           * Allow only biometric authentication.
+           * Device PIN or password fallback is not
+           * accepted by this application.
+           */
           biometricOnly: true,
 
           /*
-           * Keeps authentication active when the
-           * app briefly moves to the background.
+           * Keep the request active when the app
+           * briefly becomes inactive while the
+           * system biometric dialog is displayed.
            */
           stickyAuth: true,
 
           /*
-           * Displays system error dialogs when
-           * biometric authentication is unavailable.
+           * Allow the operating system to show
+           * biometric error dialogs.
            */
           useErrorDialogs: true,
 
           /*
-           * Prevents Android from displaying a
-           * confirmation button after successful
-           * passive biometric authentication.
+           * Useful for authentication actions that
+           * protect sensitive application access.
            */
           sensitiveTransaction: true,
         ),
@@ -316,14 +400,26 @@ class BiometricAuthService {
       throw Exception(
         'Biometric authentication failed.',
       );
+    } finally {
+      /*
+       * Always release the authentication flag,
+       * whether authentication succeeds, fails,
+       * or is cancelled.
+       */
+      _isAuthenticating = false;
+
+      debugPrint(
+        'Biometric authentication process ended.',
+      );
     }
   }
 
   // ==========================================================
   // AUTHENTICATE SPECIFICALLY WITH FACE ID
   // ==========================================================
-  Future<bool> authenticateWithFaceId() async {
-    if (!Platform.isIOS) {
+  Future<bool>
+      authenticateWithFaceId() async {
+    if (!_isIOS) {
       return authenticate();
     }
 
@@ -332,7 +428,8 @@ class BiometricAuthService {
 
     if (!faceIdAvailable) {
       throw Exception(
-        'Face ID is not available or has not been enrolled.',
+        'Face ID is not available or has not '
+        'been enrolled.',
       );
     }
 
@@ -345,13 +442,14 @@ class BiometricAuthService {
   // ==========================================================
   // AUTHENTICATE FOR LOGIN
   // ==========================================================
-  Future<bool> authenticateForLogin() async {
+  Future<bool>
+      authenticateForLogin() async {
     final String biometricName =
         await getBiometricName();
 
     return authenticate(
       reason:
-          'Use $biometricName to log in to Focus Glow',
+          'Use $biometricName to unlock Focus Glow',
     );
   }
 
@@ -376,6 +474,10 @@ class BiometricAuthService {
     try {
       await _localAuth
           .stopAuthentication();
+
+      debugPrint(
+        'Biometric authentication cancelled.',
+      );
     } on PlatformException catch (error) {
       debugPrint(
         'Cancel authentication error: '
@@ -383,13 +485,19 @@ class BiometricAuthService {
       );
     } catch (error, stackTrace) {
       debugPrint(
-        'Unexpected cancel authentication error: '
-        '$error',
+        'Unexpected cancel authentication '
+        'error: $error',
       );
 
       debugPrintStack(
         stackTrace: stackTrace,
       );
+    } finally {
+      /*
+       * Reset the flag even if the native
+       * cancellation request fails.
+       */
+      _isAuthenticating = false;
     }
   }
 
@@ -401,13 +509,17 @@ class BiometricAuthService {
   ) {
     switch (code.toLowerCase()) {
       case 'notavailable':
+      case 'not_available':
       case 'notsupported':
+      case 'not_supported':
       case 'no_hardware':
-        return 'This device does not support biometric authentication.';
+        return 'This device does not support '
+            'biometric authentication.';
 
       case 'notenrolled':
+      case 'not_enrolled':
       case 'no_biometrics':
-        if (Platform.isIOS) {
+        if (_isIOS) {
           return 'Face ID or Touch ID is not enrolled. '
               'Configure it in iPhone Settings.';
         }
@@ -416,35 +528,51 @@ class BiometricAuthService {
             'Configure it in device settings.';
 
       case 'lockedout':
+      case 'locked_out':
       case 'temporarylockout':
-        return 'Biometric authentication is temporarily locked. '
-            'Unlock your device with its passcode and try again.';
+      case 'temporary_lockout':
+        return 'Biometric authentication is temporarily '
+            'locked. Unlock your device with its '
+            'passcode and try again.';
 
       case 'permanentlylockedout':
+      case 'permanently_locked_out':
       case 'biometriclockout':
+      case 'biometric_lockout':
         return 'Biometric authentication is locked. '
             'Use your device passcode to unlock it first.';
 
       case 'usercanceled':
+      case 'user_canceled':
       case 'usercancel':
-      case 'auth_in_progress':
+      case 'user_cancel':
         return 'Biometric authentication was cancelled.';
 
+      case 'auth_in_progress':
+      case 'authinprogress':
+        return 'Biometric authentication is already running.';
+
       case 'userfallback':
+      case 'user_fallback':
         return 'Please log in using your email and password.';
 
       case 'systemcanceled':
+      case 'system_canceled':
       case 'systemcancel':
+      case 'system_cancel':
         return 'Biometric authentication was interrupted.';
 
       case 'authfailed':
+      case 'auth_failed':
       case 'notrecognized':
-        return 'Biometric authentication was not recognised. '
-            'Please try again.';
+      case 'not_recognized':
+        return 'Biometric authentication was not '
+            'recognised. Please try again.';
 
       case 'passcodenotset':
       case 'passcode_not_set':
-        return 'Set a device passcode before enabling biometric login.';
+        return 'Set a device passcode before enabling '
+            'biometric login.';
 
       default:
         return 'Biometric authentication was unsuccessful.';

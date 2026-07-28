@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'local_notification_service.dart';
-import 'notification_setting_service.dart';
-import 'profile/activity_service.dart';
+import '../notifications/local_notification_service.dart';
+import '../notifications/notification_setting_service.dart';
+import '../profile/activity_service.dart';
 
 class ScheduleService {
   final SupabaseClient _supabase =

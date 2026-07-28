@@ -4,7 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../l10n/app_localizations.dart';
 
 import '../../../models/schedule_model.dart';
-import '../../../services/schedule_service.dart';
+import '../../../services/schedule/schedule_service.dart';
 import '../../../services/schedule/schedule_csv_import_service.dart';
 import '../../../services/schedule/schedule_template_service.dart';
 import '../../theme/app_colors.dart';

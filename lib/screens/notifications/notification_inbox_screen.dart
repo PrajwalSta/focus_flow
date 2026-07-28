@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../../services/notification_setting_service.dart';
+import '../../services/notifications/notification_setting_service.dart';
 
 class NotificationInboxScreen
     extends StatefulWidget {

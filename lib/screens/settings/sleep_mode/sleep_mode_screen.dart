@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
-import '../../../services/sleep_setting_service.dart';
+import '../../../services/sleep_mode/sleep_setting_service.dart';
 import '../../widgets/settings/sleep_mode/sleep_mode_switch_card.dart';
 import '../../widgets/settings/sleep_mode/sleep_save_button.dart';
 import '../../widgets/settings/sleep_mode/sleep_time_card.dart';
