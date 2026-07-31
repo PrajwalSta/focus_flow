@@ -23,151 +23,338 @@ class MonthlyFocusChart extends StatelessWidget {
     final ColorScheme colorScheme =
         theme.colorScheme;
 
-    final entries =
+    final List<MapEntry<String, double>>
+        entries =
         monthlyData.entries.toList();
 
     if (entries.isEmpty) {
-      return Center(
-        child: Text(
-          localizations.noData,
-          style: TextStyle(
-            color: colorScheme
-                .onSurfaceVariant,
-          ),
-        ),
+      return _buildNoDataState(
+        colorScheme,
+        localizations,
       );
     }
 
-    final values = entries
-        .map(
-          (e) => e.value / 60,
-        )
-        .toList();
+    final List<double> values =
+        entries
+            .map(
+              (
+                MapEntry<String, double>
+                    entry,
+              ) =>
+                  entry.value / 60,
+            )
+            .toList();
 
-    final maxY =
+    final bool hasFocusData =
+        values.any(
+      (
+        double value,
+      ) =>
+          value > 0,
+    );
+
+    if (!hasFocusData) {
+      return _buildNoDataState(
+        colorScheme,
+        localizations,
+      );
+    }
+
+    final double highestValue =
         values.reduce(
-              (a, b) => a > b ? a : b,
-            ) +
-            1;
+      (
+        double first,
+        double second,
+      ) =>
+          first > second
+              ? first
+              : second,
+    );
 
-    return LineChart(
-      LineChartData(
-        minX: 0,
-        maxX:
-            (values.length - 1)
-                .toDouble(),
-        minY: 0,
-        maxY: maxY,
-        gridData:
-            const FlGridData(
-          show: false,
-        ),
-        borderData:
-            FlBorderData(
-          show: false,
-        ),
-        lineTouchData:
-            const LineTouchData(
-          enabled: false,
-        ),
-        titlesData:
-            FlTitlesData(
-          topTitles:
-              const AxisTitles(
-            sideTitles:
-                SideTitles(
-              showTitles: false,
-            ),
+    final double maxY =
+        highestValue < 1
+            ? 1
+            : highestValue * 1.25;
+
+    final int labelInterval =
+        entries.length > 8
+            ? 2
+            : 1;
+
+    return Padding(
+      padding:
+          const EdgeInsets.only(
+        top: 8,
+        right: 6,
+        bottom: 2,
+        left: 2,
+      ),
+      child: LineChart(
+        LineChartData(
+          minX: 0,
+          maxX:
+              (values.length - 1)
+                  .toDouble(),
+          minY: 0,
+          maxY: maxY,
+          clipData:
+              const FlClipData.all(),
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            horizontalInterval:
+                maxY / 4,
+            getDrawingHorizontalLine:
+                (
+              double value,
+            ) {
+              return FlLine(
+                color:
+                    colorScheme.outlineVariant
+                        .withValues(
+                  alpha: 0.25,
+                ),
+                strokeWidth: 1,
+              );
+            },
           ),
-          leftTitles:
-              const AxisTitles(
-            sideTitles:
-                SideTitles(
-              showTitles: false,
-            ),
+          borderData:
+              FlBorderData(
+            show: false,
           ),
-          rightTitles:
-              const AxisTitles(
-            sideTitles:
-                SideTitles(
-              showTitles: false,
-            ),
-          ),
-          bottomTitles:
-              AxisTitles(
-            sideTitles:
-                SideTitles(
-              showTitles: true,
-              reservedSize: 20,
-              getTitlesWidget:
+          lineTouchData:
+              LineTouchData(
+            enabled: true,
+            touchTooltipData:
+                LineTouchTooltipData(
+              getTooltipColor:
                   (
-                value,
-                meta,
+                LineBarSpot spot,
+              ) =>
+                      colorScheme.surface,
+              getTooltipItems:
+                  (
+                List<LineBarSpot>
+                    touchedSpots,
               ) {
-                final int index =
-                    value.toInt();
+                return touchedSpots
+                    .map(
+                      (
+                        LineBarSpot spot,
+                      ) {
+                        final int index =
+                            spot.x.round();
 
-                if (index >=
-                    entries.length) {
-                  return const SizedBox();
-                }
+                        if (index < 0 ||
+                            index >=
+                                entries.length) {
+                          return null;
+                        }
 
-                return Text(
-                  _localizedMonth(
-                    localizations,
-                    entries[index].key,
-                  ),
-                  style: TextStyle(
-                    color: colorScheme
-                        .onSurfaceVariant,
-                    fontSize: 10,
-                    fontWeight:
-                        FontWeight
-                            .w500,
-                  ),
-                );
+                        final String month =
+                            _localizedMonth(
+                          localizations,
+                          entries[index].key,
+                        );
+
+                        final String hours =
+                            spot.y
+                                .toStringAsFixed(
+                          spot.y >= 10
+                              ? 0
+                              : 1,
+                        );
+
+                        return LineTooltipItem(
+                          '$month\n$hours h',
+                          TextStyle(
+                            color:
+                                colorScheme.onSurface,
+                            fontSize: 11,
+                            fontWeight:
+                                FontWeight.w700,
+                          ),
+                        );
+                      },
+                    )
+                    .toList();
               },
             ),
           ),
+          titlesData:
+              FlTitlesData(
+            topTitles:
+                const AxisTitles(
+              sideTitles:
+                  SideTitles(
+                showTitles: false,
+              ),
+            ),
+            leftTitles:
+                const AxisTitles(
+              sideTitles:
+                  SideTitles(
+                showTitles: false,
+              ),
+            ),
+            rightTitles:
+                const AxisTitles(
+              sideTitles:
+                  SideTitles(
+                showTitles: false,
+              ),
+            ),
+            bottomTitles:
+                AxisTitles(
+              sideTitles:
+                  SideTitles(
+                showTitles: true,
+                reservedSize: 24,
+                interval: 1,
+                getTitlesWidget:
+                    (
+                  double value,
+                  TitleMeta meta,
+                ) {
+                  final int index =
+                      value.round();
+
+                  if (index < 0 ||
+                      index >=
+                          entries.length) {
+                    return const SizedBox
+                        .shrink();
+                  }
+
+                  if (index %
+                          labelInterval !=
+                      0) {
+                    return const SizedBox
+                        .shrink();
+                  }
+
+                  return SideTitleWidget(
+                    axisSide: meta.axisSide,
+                    space: 6,
+                    child: Text(
+                      _localizedMonth(
+                        localizations,
+                        entries[index].key,
+                      ),
+                      style: TextStyle(
+                        color: colorScheme
+                            .onSurfaceVariant,
+                        fontSize: 9,
+                        fontWeight:
+                            FontWeight.w600,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          lineBarsData: [
+            LineChartBarData(
+              isCurved: true,
+              curveSmoothness: 0.3,
+              preventCurveOverShooting:
+                  true,
+              barWidth: 2.5,
+              color:
+                  AppColors.primaryLight,
+              isStrokeCapRound: true,
+              dotData: FlDotData(
+                show:
+                    values.length <= 6,
+                getDotPainter:
+                    (
+                  FlSpot spot,
+                  double percent,
+                  LineChartBarData
+                      barData,
+                  int index,
+                ) {
+                  return FlDotCirclePainter(
+                    radius: 3,
+                    color:
+                        AppColors.primaryLight,
+                    strokeWidth: 1.5,
+                    strokeColor:
+                        colorScheme.surface,
+                  );
+                },
+              ),
+              belowBarData:
+                  BarAreaData(
+                show: true,
+                gradient:
+                    LinearGradient(
+                  begin:
+                      Alignment.topCenter,
+                  end:
+                      Alignment.bottomCenter,
+                  colors: [
+                    AppColors.primary
+                        .withValues(
+                      alpha: 0.32,
+                    ),
+                    AppColors.primary
+                        .withValues(
+                      alpha: 0.03,
+                    ),
+                  ],
+                ),
+              ),
+              spots:
+                  List<FlSpot>.generate(
+                values.length,
+                (
+                  int index,
+                ) =>
+                    FlSpot(
+                  index.toDouble(),
+                  values[index],
+                ),
+              ),
+            ),
+          ],
         ),
-        lineBarsData: [
-          LineChartBarData(
-            isCurved: true,
-            curveSmoothness: 0.35,
-            barWidth: 2,
+      ),
+    );
+  }
+
+  Widget _buildNoDataState(
+    ColorScheme colorScheme,
+    AppLocalizations localizations,
+  ) {
+    return Center(
+      child: Column(
+        mainAxisSize:
+            MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.show_chart_rounded,
+            size: 34,
             color:
-                AppColors.primaryLight,
-            dotData:
-                const FlDotData(
-              show: false,
+                colorScheme.onSurfaceVariant
+                    .withValues(
+              alpha: 0.6,
             ),
-            belowBarData:
-                BarAreaData(
-              show: true,
-              gradient:
-                  LinearGradient(
-                begin: Alignment
-                    .topCenter,
-                end: Alignment
-                    .bottomCenter,
-                colors: [
-                  AppColors.primary
-                      .withValues(
-                    alpha: 0.35,
-                  ),
-                  AppColors.primary
-                      .withValues(
-                    alpha: 0.02,
-                  ),
-                ],
-              ),
-            ),
-            spots: List.generate(
-              values.length,
-              (index) => FlSpot(
-                index.toDouble(),
-                values[index],
-              ),
+          ),
+          const SizedBox(
+            height: 8,
+          ),
+          Text(
+            localizations.noData,
+            textAlign:
+                TextAlign.center,
+            style: TextStyle(
+              color:
+                  colorScheme.onSurfaceVariant,
+              fontSize: 13,
+              fontWeight:
+                  FontWeight.w500,
             ),
           ),
         ],

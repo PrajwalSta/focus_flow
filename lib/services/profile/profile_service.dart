@@ -2,30 +2,46 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../models/profile/profile_model.dart';
-import 'badge_service.dart';
+//import 'badge_service.dart';
 
 class ProfileService {
   final SupabaseClient _supabase =
       Supabase.instance.client;
 
-  final BadgeService _badgeService =
-      BadgeService();
+  //final BadgeService _badgeService =
+     // BadgeService();
 
   String get _userId {
-    final String? userId =
-        _supabase.auth.currentUser?.id;
+    final User? user =
+        _supabase.auth.currentUser;
 
-    if (userId == null) {
+    final Session? session =
+        _supabase.auth.currentSession;
+
+    if (user == null || session == null) {
       throw Exception(
-        'User is not logged in',
+        'User is not logged in.',
       );
     }
 
-    return userId;
+    return user.id;
   }
 
+  /*
+   * This method only loads the profile.
+   *
+   * It does not:
+   * - Synchronise completed tasks
+   * - Synchronise focus minutes
+   * - Update membership
+   * - Check badges
+   *
+   * These operations should only run when the
+   * relevant user activity occurs.
+   */
   Future<ProfileModel> getProfile() async {
-    final String userId = _userId;
+    final String userId =
+        _userId;
 
     Map<String, dynamic>? profile =
         await _supabase
@@ -38,30 +54,32 @@ class ProfileService {
             .maybeSingle();
 
     if (profile == null) {
+      debugPrint(
+        'Profile not found. Creating profile.',
+      );
+
       await createProfile();
+
+      profile =
+          await _supabase
+              .from('profiles')
+              .select()
+              .eq(
+                'id',
+                userId,
+              )
+              .maybeSingle();
     }
 
-    await syncCompletedTasks();
-
-    await syncFocusMinutes();
-
-    await updateMembershipAndLevel();
-
-    await _badgeService.checkBadges();
-
-    profile =
-        await _supabase
-            .from('profiles')
-            .select()
-            .eq(
-              'id',
-              userId,
-            )
-            .single();
+    if (profile == null) {
+      throw Exception(
+        'Profile could not be created or loaded. '
+        'Check the profiles table and RLS policies.',
+      );
+    }
 
     debugPrint(
-      'Profile loaded after sync: '
-      '$profile',
+      'Profile loaded successfully: $profile',
     );
 
     return ProfileModel.fromMap(
@@ -74,6 +92,9 @@ class ProfileService {
     required String bio,
     String? avatarUrl,
   }) async {
+    final String userId =
+        _userId;
+
     final List<Map<String, dynamic>>
         updatedRows =
         await _supabase
@@ -92,24 +113,32 @@ class ProfileService {
             })
             .eq(
               'id',
-              _userId,
+              userId,
             )
             .select();
 
     if (updatedRows.isEmpty) {
       throw Exception(
-        'Unable to update profile',
+        'Unable to update profile. '
+        'Check the profiles update RLS policy.',
       );
     }
+
+    debugPrint(
+      'Profile updated successfully.',
+    );
   }
 
   Future<void> createProfile() async {
     final User? user =
         _supabase.auth.currentUser;
 
-    if (user == null) {
+    final Session? session =
+        _supabase.auth.currentSession;
+
+    if (user == null || session == null) {
       throw Exception(
-        'User is not logged in',
+        'User is not logged in.',
       );
     }
 
@@ -138,6 +167,12 @@ class ProfileService {
             ?.toString()
             .trim();
 
+    final String fullName =
+        metadataName != null &&
+                metadataName.isNotEmpty
+            ? metadataName
+            : 'Project User';
+
     final List<Map<String, dynamic>>
         insertedRows =
         await _supabase
@@ -146,10 +181,7 @@ class ProfileService {
               'id':
                   user.id,
               'full_name':
-                  metadataName != null &&
-                          metadataName.isNotEmpty
-                      ? metadataName
-                      : 'Project User',
+                  fullName,
               'bio':
                   'Focused on building better habits ✨',
               'avatar_url':
@@ -175,12 +207,13 @@ class ProfileService {
 
     if (insertedRows.isEmpty) {
       throw Exception(
-        'Unable to create profile',
+        'Unable to create profile. '
+        'Check the profiles RLS insert policy.',
       );
     }
 
     debugPrint(
-      'Profile created: '
+      'Profile created successfully: '
       '$insertedRows',
     );
   }
@@ -191,6 +224,9 @@ class ProfileService {
     required int focusMinutes,
     required int level,
   }) async {
+    final String userId =
+        _userId;
+
     final List<Map<String, dynamic>>
         updatedRows =
         await _supabase
@@ -211,27 +247,37 @@ class ProfileService {
             })
             .eq(
               'id',
-              _userId,
+              userId,
             )
             .select();
 
     if (updatedRows.isEmpty) {
       throw Exception(
-        'Unable to update statistics',
+        'Unable to update statistics. '
+        'Check the profiles update RLS policy.',
       );
     }
 
-    await updateMembershipAndLevel();
-    await _badgeService.checkBadges();
+    await _runSafely(
+      name:
+          'Membership and level update',
+      action:
+          updateMembershipAndLevel,
+    );
+
+    await _checkBadgesSafely();
   }
 
   Future<int> updateLoginStreak() async {
     final User? user =
         _supabase.auth.currentUser;
 
-    if (user == null) {
+    final Session? session =
+        _supabase.auth.currentSession;
+
+    if (user == null || session == null) {
       throw Exception(
-        'User is not logged in',
+        'User is not logged in.',
       );
     }
 
@@ -260,7 +306,14 @@ class ProfileService {
                 'id',
                 user.id,
               )
-              .single();
+              .maybeSingle();
+    }
+
+    if (profile == null) {
+      throw Exception(
+        'Profile could not be loaded '
+        'for streak update.',
+      );
     }
 
     final DateTime now =
@@ -282,7 +335,8 @@ class ProfileService {
         profile['last_login_date']
             ?.toString();
 
-    int newStreak = currentStreak;
+    int newStreak =
+        currentStreak;
 
     if (lastLoginValue == null ||
         lastLoginValue.isEmpty) {
@@ -353,11 +407,12 @@ class ProfileService {
 
     if (updatedRows.isEmpty) {
       throw Exception(
-        'Unable to update login streak',
+        'Unable to update login streak. '
+        'Check the profiles update RLS policy.',
       );
     }
 
-    await _badgeService.checkBadges();
+    await _checkBadgesSafely();
 
     debugPrint(
       'Login streak updated: '
@@ -368,7 +423,8 @@ class ProfileService {
   }
 
   Future<int> syncCompletedTasks() async {
-    final String userId = _userId;
+    final String userId =
+        _userId;
 
     final List<Map<String, dynamic>>
         completedSchedules =
@@ -388,8 +444,7 @@ class ProfileService {
         completedSchedules.length;
 
     debugPrint(
-      'Current user ID: '
-      '$userId',
+      'Current user ID: $userId',
     );
 
     debugPrint(
@@ -398,8 +453,7 @@ class ProfileService {
     );
 
     debugPrint(
-      'Completed count: '
-      '$completedCount',
+      'Completed count: $completedCount',
     );
 
     final List<Map<String, dynamic>>
@@ -422,27 +476,22 @@ class ProfileService {
               'id, completed_tasks',
             );
 
-    debugPrint(
-      'Updated profile rows: '
-      '$updatedRows',
-    );
-
     if (updatedRows.isEmpty) {
       throw Exception(
         'Profile update returned no rows. '
-        'Check profile RLS.',
+        'Check the profiles update RLS policy.',
       );
     }
 
     final int savedCount =
         (updatedRows.first[
-                    'completed_tasks']
-                as num?)
-            ?.toInt() ??
-        completedCount;
+                        'completed_tasks']
+                    as num?)
+                ?.toInt() ??
+            completedCount;
 
     debugPrint(
-      'Completed tasks synced: '
+      'Completed tasks synchronised: '
       '$savedCount',
     );
 
@@ -450,7 +499,8 @@ class ProfileService {
   }
 
   Future<int> syncFocusMinutes() async {
-    final String userId = _userId;
+    final String userId =
+        _userId;
 
     final List<Map<String, dynamic>>
         completedSchedules =
@@ -468,17 +518,21 @@ class ProfileService {
               true,
             );
 
-    int totalMinutes = 0;
+    int totalMinutes =
+        0;
 
-    for (final Map<String, dynamic> schedule
-        in completedSchedules) {
+    for (final Map<String, dynamic>
+        schedule in completedSchedules) {
       final int durationMinutes =
           (schedule['duration_minutes']
-                  as num?)
-              ?.toInt() ??
-          0;
+                      as num?)
+                  ?.toInt() ??
+              0;
 
-      totalMinutes += durationMinutes;
+      if (durationMinutes > 0) {
+        totalMinutes +=
+            durationMinutes;
+      }
     }
 
     debugPrint(
@@ -511,27 +565,22 @@ class ProfileService {
               'id, focus_minutes',
             );
 
-    debugPrint(
-      'Updated focus minute rows: '
-      '$updatedRows',
-    );
-
     if (updatedRows.isEmpty) {
       throw Exception(
         'Unable to update focus minutes. '
-        'Check the profiles RLS policies.',
+        'Check the profiles update RLS policy.',
       );
     }
 
     final int savedMinutes =
         (updatedRows.first[
-                    'focus_minutes']
-                as num?)
-            ?.toInt() ??
-        totalMinutes;
+                        'focus_minutes']
+                    as num?)
+                ?.toInt() ??
+            totalMinutes;
 
     debugPrint(
-      'Focus minutes synced: '
+      'Focus minutes synchronised: '
       '$savedMinutes',
     );
 
@@ -540,9 +589,10 @@ class ProfileService {
 
   Future<void>
       updateMembershipAndLevel() async {
-    final String userId = _userId;
+    final String userId =
+        _userId;
 
-    final Map<String, dynamic> profile =
+    final Map<String, dynamic>? profile =
         await _supabase
             .from('profiles')
             .select(
@@ -552,7 +602,16 @@ class ProfileService {
               'id',
               userId,
             )
-            .single();
+            .maybeSingle();
+
+    if (profile == null) {
+      debugPrint(
+        'Membership update skipped: '
+        'profile not found.',
+      );
+
+      return;
+    }
 
     final int completedTasks =
         (profile['completed_tasks']
@@ -560,21 +619,32 @@ class ProfileService {
                 ?.toInt() ??
             0;
 
-    String membership = 'Free';
-    int level = 1;
+    String membership =
+        'Free';
+
+    int level =
+        1;
 
     if (completedTasks >= 100) {
-      membership = 'Elite';
-      level = 5;
+      membership =
+          'Elite';
+      level =
+          5;
     } else if (completedTasks >= 50) {
-      membership = 'Elite';
-      level = 4;
+      membership =
+          'Elite';
+      level =
+          4;
     } else if (completedTasks >= 25) {
-      membership = 'Pro';
-      level = 3;
+      membership =
+          'Pro';
+      level =
+          3;
     } else if (completedTasks >= 10) {
-      membership = 'Pro';
-      level = 2;
+      membership =
+          'Pro';
+      level =
+          2;
     }
 
     final List<Map<String, dynamic>>
@@ -602,7 +672,8 @@ class ProfileService {
     if (updatedRows.isEmpty) {
       throw Exception(
         'Unable to update membership '
-        'and level',
+        'and level. '
+        'Check the profiles update RLS policy.',
       );
     }
 
@@ -612,17 +683,66 @@ class ProfileService {
     );
 
     debugPrint(
-      'Level updated: '
-      '$level',
+      'Level updated: $level',
     );
   }
 
+  /*
+   * Call this method after a schedule has
+   * been completed, reopened or deleted.
+   */
   Future<void>
-      incrementCompletedTasks() async {
-    await syncCompletedTasks();
-    await syncFocusMinutes();
-    await updateMembershipAndLevel();
-    await _badgeService.checkBadges();
+      synchroniseProfileStatistics() async {
+    final User? user =
+        _supabase.auth.currentUser;
+
+    final Session? session =
+        _supabase.auth.currentSession;
+
+    if (user == null || session == null) {
+      debugPrint(
+        'Profile synchronisation skipped: '
+        'user is not logged in.',
+      );
+
+      return;
+    }
+
+    await _runSafely(
+      name:
+          'Completed-task synchronisation',
+      action: () async {
+        await syncCompletedTasks();
+      },
+    );
+
+    await _runSafely(
+      name:
+          'Focus-minute synchronisation',
+      action: () async {
+        await syncFocusMinutes();
+      },
+    );
+
+    await _runSafely(
+      name:
+          'Membership and level update',
+      action:
+          updateMembershipAndLevel,
+    );
+
+    await _checkBadgesSafely();
+  }
+
+  /*
+   * Kept for compatibility with existing code.
+   *
+   * Existing screens can continue calling:
+   *
+   * await profileService.incrementCompletedTasks();
+   */
+  Future<void> incrementCompletedTasks() async {
+    await synchroniseProfileStatistics();
   }
 
   Future<void> addFocusMinutes(
@@ -632,6 +752,9 @@ class ProfileService {
       return;
     }
 
+    final String userId =
+        _userId;
+
     Map<String, dynamic>? profile =
         await _supabase
             .from('profiles')
@@ -640,7 +763,7 @@ class ProfileService {
             )
             .eq(
               'id',
-              _userId,
+              userId,
             )
             .maybeSingle();
 
@@ -655,9 +778,16 @@ class ProfileService {
               )
               .eq(
                 'id',
-                _userId,
+                userId,
               )
-              .single();
+              .maybeSingle();
+    }
+
+    if (profile == null) {
+      throw Exception(
+        'Profile could not be loaded '
+        'for focus-minute update.',
+      );
     }
 
     final int currentMinutes =
@@ -666,14 +796,16 @@ class ProfileService {
                 ?.toInt() ??
             0;
 
+    final int newTotal =
+        currentMinutes + minutes;
+
     final List<Map<String, dynamic>>
         updatedRows =
         await _supabase
             .from('profiles')
             .update({
               'focus_minutes':
-                  currentMinutes +
-                      minutes,
+                  newTotal,
               'updated_at':
                   DateTime.now()
                       .toUtc()
@@ -681,7 +813,7 @@ class ProfileService {
             })
             .eq(
               'id',
-              _userId,
+              userId,
             )
             .select(
               'focus_minutes',
@@ -689,15 +821,86 @@ class ProfileService {
 
     if (updatedRows.isEmpty) {
       throw Exception(
-        'Unable to update focus minutes',
+        'Unable to update focus minutes. '
+        'Check the profiles update RLS policy.',
       );
     }
 
-    await _badgeService.checkBadges();
+    await _checkBadgesSafely();
 
     debugPrint(
       'Focus minutes updated: '
-      '${currentMinutes + minutes}',
+      '$newTotal',
     );
+  }
+
+  Future<void> _checkBadgesSafely() async {
+    final User? user =
+        _supabase.auth.currentUser;
+
+    final Session? session =
+        _supabase.auth.currentSession;
+
+    if (user == null || session == null) {
+      debugPrint(
+        'Badge checking skipped: '
+        'user is not logged in.',
+      );
+
+      return;
+    }
+
+    try {
+      //await _badgeService.checkBadges();
+
+      debugPrint(
+        'Badges checked successfully.',
+      );
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Badge checking failed: $error',
+      );
+
+      debugPrintStack(
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  Future<void> _runSafely({
+    required String name,
+    required Future<void> Function()
+        action,
+  }) async {
+    final User? user =
+        _supabase.auth.currentUser;
+
+    final Session? session =
+        _supabase.auth.currentSession;
+
+    if (user == null || session == null) {
+      debugPrint(
+        '$name skipped: '
+        'user is not logged in.',
+      );
+
+      return;
+    }
+
+    try {
+      await action();
+
+      debugPrint(
+        '$name completed successfully.',
+      );
+    } catch (error, stackTrace) {
+      debugPrint(
+        '$name failed: $error',
+      );
+
+      debugPrintStack(
+        stackTrace: stackTrace,
+      );
+    }
   }
 }

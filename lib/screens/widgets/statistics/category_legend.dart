@@ -11,11 +11,208 @@ class CategoryLegend extends StatelessWidget {
     required this.categoryData,
   });
 
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations localizations =
+        AppLocalizations.of(context)!;
+
+    final ThemeData theme =
+        Theme.of(context);
+
+    final ColorScheme colorScheme =
+        theme.colorScheme;
+
+    final List<MapEntry<String, double>>
+        entries = categoryData.entries
+            .where(
+              (
+                MapEntry<String, double>
+                    entry,
+              ) =>
+                  entry.value > 0,
+            )
+            .toList()
+          ..sort(
+            (
+              MapEntry<String, double> first,
+              MapEntry<String, double> second,
+            ) =>
+                second.value.compareTo(
+              first.value,
+            ),
+          );
+
+    if (entries.isEmpty) {
+      return Center(
+        child: Text(
+          localizations.noData,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color:
+                colorScheme.onSurfaceVariant,
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      );
+    }
+
+    final double total =
+        entries.fold<double>(
+      0,
+      (
+        double sum,
+        MapEntry<String, double> entry,
+      ) =>
+          sum + entry.value,
+    );
+
+    return LayoutBuilder(
+      builder: (
+        BuildContext context,
+        BoxConstraints constraints,
+      ) {
+        final bool isNarrow =
+            constraints.maxWidth < 130;
+
+        final int visibleItemCount =
+            constraints.maxHeight < 75
+                ? 3
+                : entries.length;
+
+        final List<MapEntry<String, double>>
+            visibleEntries =
+            entries
+                .take(visibleItemCount)
+                .toList();
+
+        return SingleChildScrollView(
+          physics:
+              const BouncingScrollPhysics(),
+          child: Column(
+            mainAxisAlignment:
+                MainAxisAlignment.center,
+            children:
+                List<Widget>.generate(
+              visibleEntries.length,
+              (
+                int index,
+              ) {
+                final MapEntry<String, double>
+                    entry =
+                    visibleEntries[index];
+
+                final int percentage =
+                    total <= 0
+                        ? 0
+                        : ((entry.value /
+                                    total) *
+                                100)
+                            .round();
+
+                return Padding(
+                  padding:
+                      EdgeInsets.symmetric(
+                    vertical:
+                        isNarrow ? 2 : 3,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width:
+                            isNarrow ? 6 : 7,
+                        height:
+                            isNarrow ? 6 : 7,
+                        decoration:
+                            BoxDecoration(
+                          shape:
+                              BoxShape.circle,
+                          color:
+                              _getCategoryColor(
+                            entry.key,
+                            entries.indexOf(
+                              entry,
+                            ),
+                            theme,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width:
+                            isNarrow ? 4 : 6,
+                      ),
+                      Expanded(
+                        child: Text(
+                          _localizedCategory(
+                            localizations,
+                            entry.key,
+                          ),
+                          maxLines: 1,
+                          overflow:
+                              TextOverflow
+                                  .ellipsis,
+                          style: TextStyle(
+                            color: colorScheme
+                                .onSurfaceVariant,
+                            fontSize:
+                                isNarrow
+                                    ? 8
+                                    : 9,
+                            fontWeight:
+                                FontWeight
+                                    .w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(
+                        width: 4,
+                      ),
+                      Text(
+                        _formatTime(
+                          entry.value,
+                        ),
+                        style: TextStyle(
+                          color: colorScheme
+                              .onSurfaceVariant,
+                          fontSize:
+                              isNarrow
+                                  ? 8
+                                  : 9,
+                        ),
+                      ),
+                      const SizedBox(
+                        width: 5,
+                      ),
+                      Text(
+                        '$percentage%',
+                        style: TextStyle(
+                          color: colorScheme
+                              .onSurface,
+                          fontSize:
+                              isNarrow
+                                  ? 8
+                                  : 9,
+                          fontWeight:
+                              FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   String _localizedCategory(
     AppLocalizations localizations,
     String category,
   ) {
-    switch (category.trim().toLowerCase()) {
+    switch (
+        category.trim().toLowerCase()) {
       case 'work':
         return localizations.work;
 
@@ -39,120 +236,21 @@ class CategoryLegend extends StatelessWidget {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations localizations =
-        AppLocalizations.of(context)!;
-
-    final ThemeData theme =
-        Theme.of(context);
-
-    final ColorScheme colorScheme =
-        theme.colorScheme;
-
-    final List<MapEntry<String, double>> entries =
-        categoryData.entries
-            .where(
-              (MapEntry<String, double> entry) =>
-                  entry.value > 0,
-            )
-            .toList();
-
-    if (entries.isEmpty) {
-      return Center(
-        child: Text(
-          localizations.noData,
-          style: TextStyle(
-            color:
-                colorScheme.onSurfaceVariant,
-            fontSize: 11,
-          ),
-        ),
-      );
+  String _formatTime(
+    double minutes,
+  ) {
+    if (minutes < 60) {
+      return '${minutes.round()}m';
     }
 
-    final double total =
-        entries.fold<double>(
-      0,
-      (
-        double sum,
-        MapEntry<String, double> entry,
-      ) {
-        return sum + entry.value;
-      },
-    );
+    final double hours =
+        minutes / 60;
 
-    return Column(
-      mainAxisAlignment:
-          MainAxisAlignment.center,
-      children: List.generate(
-        entries.length,
-        (int index) {
-          final MapEntry<String, double> entry =
-              entries[index];
+    if (hours == hours.roundToDouble()) {
+      return '${hours.round()}h';
+    }
 
-          final int percentage =
-              total == 0
-                  ? 0
-                  : ((entry.value / total) * 100)
-                      .round();
-
-          return Padding(
-            padding:
-                const EdgeInsets.symmetric(
-              vertical: 3,
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: _getCategoryColor(
-                      entry.key,
-                      index,
-                      theme,
-                    ),
-                  ),
-                ),
-                const SizedBox(
-                  width: 6,
-                ),
-                Expanded(
-                  child: Text(
-                    _localizedCategory(
-                      localizations,
-                      entry.key,
-                    ),
-                    overflow:
-                        TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: colorScheme
-                          .onSurfaceVariant,
-                      fontSize: 9,
-                    ),
-                  ),
-                ),
-                const SizedBox(
-                  width: 5,
-                ),
-                Text(
-                  '$percentage%',
-                  style: TextStyle(
-                    color:
-                        colorScheme.onSurface,
-                    fontSize: 9,
-                    fontWeight:
-                        FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
+    return '${hours.toStringAsFixed(1)}h';
   }
 
   Color _getCategoryColor(
@@ -160,18 +258,19 @@ class CategoryLegend extends StatelessWidget {
     int index,
     ThemeData theme,
   ) {
-    switch (category.trim().toLowerCase()) {
+    switch (
+        category.trim().toLowerCase()) {
       case 'work':
-        return AppColors.scheduleWork;
+        return AppColors.primaryLight;
 
       case 'study':
-        return AppColors.scheduleStudy;
+        return AppColors.cyan;
 
       case 'health':
-        return AppColors.scheduleHealth;
+        return Colors.green;
 
       case 'personal':
-        return AppColors.schedulePersonal;
+        return Colors.orange;
 
       case 'social':
         return AppColors.scheduleSocial;

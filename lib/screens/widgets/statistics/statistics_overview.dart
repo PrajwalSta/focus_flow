@@ -20,66 +20,96 @@ class StatisticsOverview extends StatelessWidget {
     final AppLocalizations localizations =
         AppLocalizations.of(context)!;
 
+    final double safePercentage =
+        completionPercentage.clamp(
+      0.0,
+      100.0,
+    );
+
     final String percentage =
-        '${completionPercentage.toStringAsFixed(0)}%';
+        '${safePercentage.toStringAsFixed(0)}%';
 
     return LayoutBuilder(
       builder: (
         BuildContext context,
         BoxConstraints constraints,
       ) {
-        if (constraints.maxWidth < 360) {
+        final double width =
+            constraints.hasBoundedWidth
+                ? constraints.maxWidth
+                : MediaQuery.sizeOf(context).width;
+
+        if (width < 320) {
           return Column(
+            crossAxisAlignment:
+                CrossAxisAlignment.stretch,
             children: [
               StatisticSmallCard(
-                value: completedTasks.toString(),
-                label: localizations.tasksDone,
+                value:
+                    completedTasks.toString(),
+                label:
+                    localizations.tasksDone,
               ),
               const SizedBox(
                 height: 10,
               ),
               StatisticSmallCard(
-                value: totalTasks.toString(),
-                label: localizations.totalTasks,
+                value:
+                    totalTasks.toString(),
+                label:
+                    localizations.totalTasks,
               ),
               const SizedBox(
                 height: 10,
               ),
               StatisticSmallCard(
                 value: percentage,
-                label: localizations.completed,
+                label:
+                    localizations.completed,
               ),
             ],
           );
         }
 
-        return Row(
-          children: [
-            Expanded(
-              child: StatisticSmallCard(
-                value: completedTasks.toString(),
-                label: localizations.tasksDone,
+        final double spacing =
+            width < 700 ? 10 : 14;
+
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment:
+                CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: StatisticSmallCard(
+                  value:
+                      completedTasks.toString(),
+                  label:
+                      localizations.tasksDone,
+                ),
               ),
-            ),
-            const SizedBox(
-              width: 10,
-            ),
-            Expanded(
-              child: StatisticSmallCard(
-                value: totalTasks.toString(),
-                label: localizations.totalTasks,
+              SizedBox(
+                width: spacing,
               ),
-            ),
-            const SizedBox(
-              width: 10,
-            ),
-            Expanded(
-              child: StatisticSmallCard(
-                value: percentage,
-                label: localizations.completed,
+              Expanded(
+                child: StatisticSmallCard(
+                  value:
+                      totalTasks.toString(),
+                  label:
+                      localizations.totalTasks,
+                ),
               ),
-            ),
-          ],
+              SizedBox(
+                width: spacing,
+              ),
+              Expanded(
+                child: StatisticSmallCard(
+                  value: percentage,
+                  label:
+                      localizations.completed,
+                ),
+              ),
+            ],
+          ),
         );
       },
     );

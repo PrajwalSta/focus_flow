@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:csv/csv.dart';
 import 'package:file_picker/file_picker.dart';
@@ -18,43 +19,110 @@ class ScheduleCsvImportService {
 
   Future<CsvScheduleParseResult?>
       pickCsvFile() async {
-    final FilePickerResult? result =
-        await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: <String>[
-        'csv',
-      ],
-      withData: true,
-    );
+    try {
+      final FilePickerResult? result =
+          await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: <String>[
+          'csv',
+        ],
+        allowMultiple: false,
+        withData: true,
+      );
 
-    if (result == null ||
-        result.files.isEmpty) {
-      return null;
+      if (result == null ||
+          result.files.isEmpty) {
+        return null;
+      }
+
+      final PlatformFile selectedFile =
+          result.files.first;
+
+      final String csvText =
+          await _readSelectedFile(
+        selectedFile,
+      );
+
+      if (csvText.trim().isEmpty) {
+        return CsvScheduleParseResult(
+          fileName: selectedFile.name,
+          schedules: <CsvScheduleData>[],
+          errors: <String>[
+            'The selected CSV file is empty.',
+          ],
+        );
+      }
+
+      return _parseCsvContent(
+        csvText,
+        selectedFile.name,
+      );
+    } on FormatException catch (error) {
+      return CsvScheduleParseResult(
+        fileName: 'Selected CSV file',
+        schedules: <CsvScheduleData>[],
+        errors: <String>[
+          'The CSV file contains invalid text: '
+              '${error.message}',
+        ],
+      );
+    } on FileSystemException catch (error) {
+      return CsvScheduleParseResult(
+        fileName: 'Selected CSV file',
+        schedules: <CsvScheduleData>[],
+        errors: <String>[
+          error.message.isEmpty
+              ? 'Unable to access the selected file.'
+              : error.message,
+        ],
+      );
+    } catch (error) {
+      return CsvScheduleParseResult(
+        fileName: 'Selected CSV file',
+        schedules: <CsvScheduleData>[],
+        errors: <String>[
+          'Unable to open the selected CSV file: '
+              '$error',
+        ],
+      );
     }
+  }
 
-    final PlatformFile file =
-        result.files.first;
+  Future<String> _readSelectedFile(
+    PlatformFile selectedFile,
+  ) async {
+    final Uint8List? bytes =
+        selectedFile.bytes;
 
-    final String csvText;
-
-    if (file.bytes != null) {
-      csvText = utf8.decode(
-        file.bytes!,
+    if (bytes != null) {
+      return utf8.decode(
+        bytes,
         allowMalformed: false,
       );
-    } else if (file.path != null) {
-      csvText = await File(
-        file.path!,
-      ).readAsString();
-    } else {
-      throw Exception(
-        'Unable to read the selected CSV file.',
+    }
+
+    final String? filePath =
+        selectedFile.path;
+
+    if (filePath == null ||
+        filePath.trim().isEmpty) {
+      throw const FileSystemException(
+        'The selected CSV file could not be accessed.',
       );
     }
 
-    return _parseCsvContent(
-      csvText,
-      file.name,
+    final File file = File(
+      filePath,
+    );
+
+    if (!await file.exists()) {
+      throw const FileSystemException(
+        'The selected CSV file no longer exists.',
+      );
+    }
+
+    return file.readAsString(
+      encoding: utf8,
     );
   }
 
@@ -77,7 +145,7 @@ class ScheduleCsvImportService {
       );
 
       final List<List<dynamic>> rows =
-          Csv().decode(
+          csv.decode(
         cleanedCsvText,
       );
 
@@ -185,46 +253,19 @@ class ScheduleCsvImportService {
                 .toString()
                 .trim();
 
-        if (title.isEmpty) {
+        final String? requiredFieldError =
+            _validateRequiredFields(
+          rowNumber: rowNumber,
+          title: title,
+          dateText: dateText,
+          timeText: timeText,
+          durationText: durationText,
+          category: category,
+        );
+
+        if (requiredFieldError != null) {
           errors.add(
-            'Row $rowNumber: '
-            'Title is required.',
-          );
-
-          continue;
-        }
-
-        if (dateText.isEmpty) {
-          errors.add(
-            'Row $rowNumber: '
-            'Date is required.',
-          );
-
-          continue;
-        }
-
-        if (timeText.isEmpty) {
-          errors.add(
-            'Row $rowNumber: '
-            'Time is required.',
-          );
-
-          continue;
-        }
-
-        if (durationText.isEmpty) {
-          errors.add(
-            'Row $rowNumber: '
-            'Duration is required.',
-          );
-
-          continue;
-        }
-
-        if (category.isEmpty) {
-          errors.add(
-            'Row $rowNumber: '
-            'Category is required.',
+            requiredFieldError,
           );
 
           continue;
@@ -301,16 +342,12 @@ class ScheduleCsvImportService {
 
         schedules.add(
           CsvScheduleData(
-            rowNumber:
-                rowNumber,
-            title:
-                title,
+            rowNumber: rowNumber,
+            title: title,
             scheduleDateTime:
                 scheduleDateTime,
-            durationMinutes:
-                duration,
-            category:
-                category,
+            durationMinutes: duration,
+            category: category,
             focusMode:
                 focusMode.isEmpty
                     ? 'Normal Mode'
@@ -336,6 +373,42 @@ class ScheduleCsvImportService {
       schedules: schedules,
       errors: errors,
     );
+  }
+
+  String? _validateRequiredFields({
+    required int rowNumber,
+    required String title,
+    required String dateText,
+    required String timeText,
+    required String durationText,
+    required String category,
+  }) {
+    if (title.isEmpty) {
+      return 'Row $rowNumber: '
+          'Title is required.';
+    }
+
+    if (dateText.isEmpty) {
+      return 'Row $rowNumber: '
+          'Date is required.';
+    }
+
+    if (timeText.isEmpty) {
+      return 'Row $rowNumber: '
+          'Time is required.';
+    }
+
+    if (durationText.isEmpty) {
+      return 'Row $rowNumber: '
+          'Duration is required.';
+    }
+
+    if (category.isEmpty) {
+      return 'Row $rowNumber: '
+          'Category is required.';
+    }
+
+    return null;
   }
 
   bool _validateHeader(
@@ -383,7 +456,6 @@ class ScheduleCsvImportService {
       return null;
     }
 
-    // Format: YYYY-MM-DD
     final RegExp isoPattern =
         RegExp(
       r'^(\d{4})-(\d{1,2})-(\d{1,2})$',
@@ -417,11 +489,6 @@ class ScheduleCsvImportService {
       );
     }
 
-    // Formats:
-    // M/D/YY
-    // MM/DD/YY
-    // M/D/YYYY
-    // MM/DD/YYYY
     final RegExp slashPattern =
         RegExp(
       r'^(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})$',
@@ -487,9 +554,6 @@ class ScheduleCsvImportService {
       day,
     );
 
-    // DateTime automatically changes invalid dates.
-    // For example, February 31 can become March 3.
-    // This check prevents that.
     if (date.year != year ||
         date.month != month ||
         date.day != day) {
@@ -511,7 +575,6 @@ class ScheduleCsvImportService {
       return null;
     }
 
-    // Format: HH:mm
     final RegExp twentyFourHourPattern =
         RegExp(
       r'^(\d{1,2}):(\d{2})$',
@@ -547,10 +610,6 @@ class ScheduleCsvImportService {
       );
     }
 
-    // Formats:
-    // 9:00 AM
-    // 09:00 AM
-    // 3:30 PM
     final RegExp twelveHourPattern =
         RegExp(
       r'^(\d{1,2}):(\d{2})\s*(AM|PM)$',
@@ -590,10 +649,8 @@ class ScheduleCsvImportService {
       if (hour == 12) {
         hour = 0;
       }
-    } else {
-      if (hour != 12) {
-        hour += 12;
-      }
+    } else if (hour != 12) {
+      hour += 12;
     }
 
     return TimeOfDay(
@@ -608,11 +665,21 @@ class CsvScheduleParseResult {
   final List<CsvScheduleData> schedules;
   final List<String> errors;
 
-  CsvScheduleParseResult({
+  const CsvScheduleParseResult({
     required this.fileName,
     required this.schedules,
     required this.errors,
   });
+
+  bool get hasErrors =>
+      errors.isNotEmpty;
+
+  bool get hasSchedules =>
+      schedules.isNotEmpty;
+
+  bool get isSuccessful =>
+      schedules.isNotEmpty &&
+      errors.isEmpty;
 }
 
 class CsvScheduleData {
@@ -623,7 +690,7 @@ class CsvScheduleData {
   final String category;
   final String focusMode;
 
-  CsvScheduleData({
+  const CsvScheduleData({
     required this.rowNumber,
     required this.title,
     required this.scheduleDateTime,
@@ -631,4 +698,31 @@ class CsvScheduleData {
     required this.category,
     required this.focusMode,
   });
+
+  Map<String, dynamic> toMap() {
+    return <String, dynamic>{
+      'row_number': rowNumber,
+      'title': title,
+      'scheduled_at':
+          scheduleDateTime
+              .toUtc()
+              .toIso8601String(),
+      'duration_minutes':
+          durationMinutes,
+      'category': category,
+      'focus_mode': focusMode,
+    };
+  }
+
+  @override
+  String toString() {
+    return 'CsvScheduleData('
+        'rowNumber: $rowNumber, '
+        'title: $title, '
+        'scheduleDateTime: $scheduleDateTime, '
+        'durationMinutes: $durationMinutes, '
+        'category: $category, '
+        'focusMode: $focusMode'
+        ')';
+  }
 }

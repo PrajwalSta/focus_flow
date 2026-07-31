@@ -5,17 +5,9 @@ class ActivityService {
   final SupabaseClient _supabase =
       Supabase.instance.client;
 
-  String get _userId {
-    final String? userId =
+  String? get _currentUserId {
+    return _supabase.auth.currentSession?.user.id ??
         _supabase.auth.currentUser?.id;
-
-    if (userId == null) {
-      throw Exception(
-        'User is not logged in',
-      );
-    }
-
-    return userId;
   }
 
   Future<void> addActivity({
@@ -23,13 +15,23 @@ class ActivityService {
     required String description,
     String iconName = 'history',
   }) async {
+    final String? userId =
+        _currentUserId;
+
+    if (userId == null) {
+      debugPrint(
+        'Activity save skipped: user is not logged in.',
+      );
+
+      return;
+    }
+
     try {
-      final List<Map<String, dynamic>>
-          insertedRows =
+      final List<Map<String, dynamic>> insertedRows =
           await _supabase
               .from('activity_logs')
               .insert({
-                'user_id': _userId,
+                'user_id': userId,
                 'action': action,
                 'description': description,
                 'icon_name': iconName,
@@ -37,30 +39,32 @@ class ActivityService {
               .select();
 
       if (insertedRows.isEmpty) {
-        throw Exception(
-          'Unable to save activity',
+        debugPrint(
+          'Activity insert returned no rows.',
         );
+
+        return;
       }
 
       debugPrint(
-        'Activity saved: '
-        '${insertedRows.first}',
+        'Activity saved: ${insertedRows.first}',
       );
-    } on PostgrestException catch (error) {
+    } on PostgrestException catch (error, stackTrace) {
       debugPrint(
-        'Activity database error: '
-        '${error.message}',
+        'Activity database error: ${error.message}',
       );
 
-      throw Exception(
-        error.message,
+      debugPrintStack(
+        stackTrace: stackTrace,
       );
-    } catch (error) {
+    } catch (error, stackTrace) {
       debugPrint(
         'Activity save error: $error',
       );
 
-      rethrow;
+      debugPrintStack(
+        stackTrace: stackTrace,
+      );
     }
   }
 
@@ -68,15 +72,26 @@ class ActivityService {
       getRecentActivities({
     int limit = 10,
   }) async {
+    final String? userId =
+        _currentUserId;
+
+    if (userId == null) {
+      debugPrint(
+        'Recent activity loading skipped: '
+        'user is not logged in.',
+      );
+
+      return <Map<String, dynamic>>[];
+    }
+
     try {
-      final List<Map<String, dynamic>>
-          activities =
+      final List<Map<String, dynamic>> activities =
           await _supabase
               .from('activity_logs')
               .select()
               .eq(
                 'user_id',
-                _userId,
+                userId,
               )
               .order(
                 'created_at',
@@ -85,20 +100,30 @@ class ActivityService {
               .limit(limit);
 
       debugPrint(
-        'Recent activities loaded: '
-        '$activities',
+        'Recent activities loaded: $activities',
       );
 
       return activities;
-    } on PostgrestException catch (error) {
+    } on PostgrestException catch (error, stackTrace) {
       debugPrint(
-        'Activity load error: '
-        '${error.message}',
+        'Activity load error: ${error.message}',
       );
 
-      throw Exception(
-        error.message,
+      debugPrintStack(
+        stackTrace: stackTrace,
       );
+
+      return <Map<String, dynamic>>[];
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Activity load error: $error',
+      );
+
+      debugPrintStack(
+        stackTrace: stackTrace,
+      );
+
+      return <Map<String, dynamic>>[];
     }
   }
 

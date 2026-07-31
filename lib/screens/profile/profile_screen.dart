@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../../models/profile/profile_model.dart';
+import '../../services/profile/badge_service.dart';
 import '../../services/profile/profile_service.dart';
 import '../main_screen.dart';
 import '../theme/app_constants.dart';
@@ -19,44 +23,120 @@ class ProfileScreen extends StatefulWidget {
   });
 
   @override
-  State<ProfileScreen> createState() =>
-      _ProfileScreenState();
+  State<ProfileScreen> createState() {
+    return _ProfileScreenState();
+  }
 }
 
-class _ProfileScreenState
-    extends State<ProfileScreen> {
+class _ProfileScreenState extends State<ProfileScreen> {
+  final SupabaseClient _supabase =
+      Supabase.instance.client;
+
   final ProfileService _profileService =
       ProfileService();
+
+  final BadgeService _badgeService =
+      BadgeService();
 
   ProfileModel? profile;
 
   bool isLoading = true;
   bool hasLoadError = false;
 
+  bool _isLoadingProfile = false;
+  bool _isUpdatingStreak = false;
+  bool _hasUpdatedStreak = false;
+
   @override
   void initState() {
     super.initState();
 
-    _loadProfile();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) {
+        if (!mounted) {
+          return;
+        }
+
+        unawaited(
+          _initialiseProfile(),
+        );
+      },
+    );
   }
 
-  Future<void> _loadProfile() async {
-    try {
-      if (mounted) {
-        setState(() {
-          isLoading = true;
-          hasLoadError = false;
-        });
+  Future<void> _initialiseProfile() async {
+    final User? user =
+        _supabase.auth.currentUser;
+
+    final Session? session =
+        _supabase.auth.currentSession;
+
+    if (user == null || session == null) {
+      debugPrint(
+        'Profile loading skipped: '
+        'user session is unavailable.',
+      );
+
+      if (!mounted) {
+        return;
       }
 
-      // Update consecutive login streak.
-      await _profileService
-          .updateLoginStreak();
+      setState(() {
+        isLoading = false;
+        hasLoadError = true;
+      });
 
-      // Load the latest profile data.
+      return;
+    }
+
+    await _loadProfile(
+      updateStreak: true,
+    );
+  }
+
+  Future<void> _loadProfile({
+    bool updateStreak = false,
+  }) async {
+    if (_isLoadingProfile) {
+      return;
+    }
+
+    final User? user =
+        _supabase.auth.currentUser;
+
+    final Session? session =
+        _supabase.auth.currentSession;
+
+    if (user == null || session == null) {
+      debugPrint(
+        'Profile loading skipped: '
+        'user session is unavailable.',
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        isLoading = false;
+        hasLoadError = true;
+      });
+
+      return;
+    }
+
+    _isLoadingProfile = true;
+
+    if (mounted) {
+      setState(() {
+        isLoading = profile == null;
+        hasLoadError = false;
+      });
+    }
+
+    try {
       final ProfileModel loadedProfile =
-          await _profileService
-              .getProfile();
+          await _profileService.getProfile();
 
       if (!mounted) {
         return;
@@ -67,6 +147,31 @@ class _ProfileScreenState
         isLoading = false;
         hasLoadError = false;
       });
+
+      if (updateStreak &&
+          !_hasUpdatedStreak) {
+        _hasUpdatedStreak = true;
+
+        await _updateLoginStreakSafely();
+      }
+
+      final User? currentUser =
+          _supabase.auth.currentUser;
+
+      final Session? currentSession =
+          _supabase.auth.currentSession;
+
+      if (currentUser == null ||
+          currentSession == null) {
+        debugPrint(
+          'Badge checking skipped: '
+          'user session became unavailable.',
+        );
+
+        return;
+      }
+
+      await _badgeService.checkBadges();
     } catch (error, stackTrace) {
       debugPrint(
         'Profile loading error: $error',
@@ -84,13 +189,96 @@ class _ProfileScreenState
         isLoading = false;
         hasLoadError = true;
       });
+    } finally {
+      _isLoadingProfile = false;
     }
+  }
+
+  Future<void> _updateLoginStreakSafely() async {
+    if (_isUpdatingStreak) {
+      return;
+    }
+
+    final User? user =
+        _supabase.auth.currentUser;
+
+    final Session? session =
+        _supabase.auth.currentSession;
+
+    if (user == null || session == null) {
+      debugPrint(
+        'Login streak update skipped: '
+        'user session is unavailable.',
+      );
+
+      return;
+    }
+
+    _isUpdatingStreak = true;
+
+    try {
+      final int updatedStreak =
+          await _profileService
+              .updateLoginStreak();
+
+      debugPrint(
+        'Login streak updated safely: '
+        '$updatedStreak',
+      );
+
+      final User? currentUser =
+          _supabase.auth.currentUser;
+
+      final Session? currentSession =
+          _supabase.auth.currentSession;
+
+      if (currentUser == null ||
+          currentSession == null) {
+        debugPrint(
+          'Profile refresh skipped: '
+          'user session became unavailable.',
+        );
+
+        return;
+      }
+
+      final ProfileModel refreshedProfile =
+          await _profileService.getProfile();
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        profile = refreshedProfile;
+      });
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Login streak update failed: $error',
+      );
+
+      debugPrintStack(
+        stackTrace: stackTrace,
+      );
+    } finally {
+      _isUpdatingStreak = false;
+    }
+  }
+
+  Future<void> _refreshProfile() async {
+    await _loadProfile(
+      updateStreak: false,
+    );
   }
 
   void _changePage(
     BuildContext context,
     int index,
   ) {
+    if (index == 4) {
+      return;
+    }
+
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
@@ -98,8 +286,7 @@ class _ProfileScreenState
           initialIndex: index,
         ),
       ),
-      (Route<dynamic> route) =>
-          false,
+      (Route<dynamic> route) => false,
     );
   }
 
@@ -115,8 +302,7 @@ class _ProfileScreenState
         await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) =>
-            EditProfileScreen(
+        builder: (_) => EditProfileScreen(
           profile: currentProfile,
         ),
       ),
@@ -126,7 +312,7 @@ class _ProfileScreenState
       return;
     }
 
-    await _loadProfile();
+    await _refreshProfile();
 
     if (!mounted) {
       return;
@@ -162,12 +348,9 @@ class _ProfileScreenState
     return Scaffold(
       backgroundColor:
           theme.scaffoldBackgroundColor,
-      bottomNavigationBar:
-          BottomNavBar(
+      bottomNavigationBar: BottomNavBar(
         currentIndex: 4,
-        onTap: (
-          int index,
-        ) {
+        onTap: (int index) {
           _changePage(
             context,
             index,
@@ -176,8 +359,7 @@ class _ProfileScreenState
       ),
       body: SafeArea(
         child: Padding(
-          padding:
-              const EdgeInsets.all(
+          padding: const EdgeInsets.all(
             AppConstants.screen,
           ),
           child: _buildBody(
@@ -191,19 +373,25 @@ class _ProfileScreenState
   Widget _buildBody(
     AppLocalizations localizations,
   ) {
-    if (isLoading) {
+    if (isLoading && profile == null) {
       return const Center(
-        child:
-            CircularProgressIndicator(),
+        child: CircularProgressIndicator(),
       );
     }
 
-    if (hasLoadError) {
+    if (hasLoadError && profile == null) {
       return Center(
         child: Column(
           mainAxisSize:
               MainAxisSize.min,
           children: [
+            const Icon(
+              Icons.person_off_outlined,
+              size: 48,
+            ),
+            const SizedBox(
+              height: 14,
+            ),
             Text(
               localizations
                   .unableToLoadProfile,
@@ -215,7 +403,7 @@ class _ProfileScreenState
             ),
             ElevatedButton.icon(
               onPressed:
-                  _loadProfile,
+                  _initialiseProfile,
               icon: const Icon(
                 Icons.refresh,
               ),
@@ -244,9 +432,8 @@ class _ProfileScreenState
 
     return RefreshIndicator(
       onRefresh:
-          _loadProfile,
-      child:
-          SingleChildScrollView(
+          _refreshProfile,
+      child: SingleChildScrollView(
         physics:
             const AlwaysScrollableScrollPhysics(),
         child: Column(
@@ -262,16 +449,13 @@ class _ProfileScreenState
             ),
             ProfileAvatar(
               fullName:
-                  currentProfile
-                      .fullName,
+                  currentProfile.fullName,
               bio:
                   currentProfile.bio,
               avatarUrl:
-                  currentProfile
-                      .avatarUrl,
+                  currentProfile.avatarUrl,
               membership:
-                  currentProfile
-                      .membership,
+                  currentProfile.membership,
               level:
                   currentProfile.level,
             ),
@@ -282,15 +466,12 @@ class _ProfileScreenState
               streak:
                   currentProfile.streak,
               completedTasks:
-                  currentProfile
-                      .completedTasks,
+                  currentProfile.completedTasks,
               focusHours:
-                  currentProfile
-                          .focusMinutes ~/
+                  currentProfile.focusMinutes ~/
                       60,
               membership:
-                  currentProfile
-                      .membership,
+                  currentProfile.membership,
             ),
             const SizedBox(
               height: 30,

@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/language_provider.dart';
 import 'providers/theme_provider.dart';
+import 'screens/auth/login_screen.dart';
 import 'screens/splash/splash_screen.dart';
 import 'screens/theme/app_theme.dart';
 import 'services/notifications/local_notification_service.dart';
@@ -14,18 +15,13 @@ import 'services/notifications/local_notification_service.dart';
 final GlobalKey<NavigatorState> navigatorKey =
     GlobalKey<NavigatorState>();
 
-StreamSubscription<AuthState>?
-    authSubscription;
+StreamSubscription<AuthState>? authSubscription;
+
+bool _isHandlingSignOut = false;
 
 Future<void> main() async {
-  WidgetsFlutterBinding
-      .ensureInitialized();
+  WidgetsFlutterBinding.ensureInitialized();
 
-  /*
-   * ------------------------------------------------------
-   * Initialize Supabase
-   * ------------------------------------------------------
-   */
   await Supabase.initialize(
     url:
         'https://kuqiieuuuurvxtnlpqac.supabase.co',
@@ -33,55 +29,16 @@ Future<void> main() async {
         'sb_publishable_2dn-psJkX9OjFVoPc5rQ9w_h-0KgVR-',
   );
 
-  /*
-   * ------------------------------------------------------
-   * Initialize local notifications
-   * ------------------------------------------------------
-   */
   try {
-    await LocalNotificationService
-        .instance
+    await LocalNotificationService.instance
         .initialize();
 
     debugPrint(
       'Local notification service initialized.',
     );
   } catch (error, stackTrace) {
-    /*
-     * Notification failure should not stop
-     * the complete application.
-     */
     debugPrint(
-      'Local notification initialization '
-      'failed: $error',
-    );
-
-    debugPrintStack(
-      stackTrace: stackTrace,
-    );
-  }
-
-  /*
-   * ------------------------------------------------------
-   * Create application providers
-   * ------------------------------------------------------
-   */
-  final LanguageProvider
-      languageProvider =
-      LanguageProvider();
-
-  final ThemeProvider themeProvider =
-      ThemeProvider();
-
-  /*
-   * Load locally saved language.
-   */
-  try {
-    await languageProvider
-        .loadSavedLanguage();
-  } catch (error, stackTrace) {
-    debugPrint(
-      'Could not load saved language: '
+      'Local notification initialization failed: '
       '$error',
     );
 
@@ -90,21 +47,33 @@ Future<void> main() async {
     );
   }
 
-  /*
-   * Load the signed-in user's saved theme.
-   *
-   * Do not request Supabase theme data when
-   * there is no authenticated user.
-   */
-  if (Supabase.instance.client.auth
-          .currentUser !=
-      null) {
+  final LanguageProvider languageProvider =
+      LanguageProvider();
+
+  final ThemeProvider themeProvider =
+      ThemeProvider();
+
+  try {
+    await languageProvider.loadSavedLanguage();
+  } catch (error, stackTrace) {
+    debugPrint(
+      'Could not load saved language: $error',
+    );
+
+    debugPrintStack(
+      stackTrace: stackTrace,
+    );
+  }
+
+  final Session? initialSession =
+      Supabase.instance.client.auth.currentSession;
+
+  if (initialSession != null) {
     try {
       await themeProvider.loadTheme();
     } catch (error, stackTrace) {
       debugPrint(
-        'Could not load saved theme: '
-        '$error',
+        'Could not load saved theme: $error',
       );
 
       debugPrintStack(
@@ -113,20 +82,13 @@ Future<void> main() async {
     }
   }
 
-  /*
-   * ------------------------------------------------------
-   * Start the Flutter application
-   * ------------------------------------------------------
-   */
   runApp(
     MultiProvider(
-      providers: [
-        ChangeNotifierProvider<
-            ThemeProvider>.value(
+      providers: <ChangeNotifierProvider<dynamic>>[
+        ChangeNotifierProvider<ThemeProvider>.value(
           value: themeProvider,
         ),
-        ChangeNotifierProvider<
-            LanguageProvider>.value(
+        ChangeNotifierProvider<LanguageProvider>.value(
           value: languageProvider,
         ),
       ],
@@ -135,176 +97,305 @@ Future<void> main() async {
   );
 
   /*
-   * ------------------------------------------------------
-   * Listen to Supabase authentication events
-   * ------------------------------------------------------
-   *
-   * Password reset OTP flow:
-   *
-   * ForgotPasswordScreen
-   * -> VerifyResetOtpScreen
-   * -> ResetPasswordScreen
-   * -> LoginScreen
-   *
-   * main.dart must not automatically open
-   * ResetPasswordScreen.
-   * ------------------------------------------------------
+   * Start listening after runApp so MaterialApp
+   * and Navigator can be created first.
    */
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) {
+      _listenToAuthenticationChanges(
+        languageProvider: languageProvider,
+        themeProvider: themeProvider,
+      );
+    },
+  );
+}
+
+void _listenToAuthenticationChanges({
+  required LanguageProvider languageProvider,
+  required ThemeProvider themeProvider,
+}) {
+  authSubscription?.cancel();
+
   authSubscription =
-      Supabase.instance.client.auth
-          .onAuthStateChange
-          .listen(
-    (
-      AuthState state,
-    ) async {
+      Supabase.instance.client.auth.onAuthStateChange.listen(
+    (AuthState state) async {
+      final AuthChangeEvent event =
+          state.event;
+
+      final Session? session =
+          state.session;
+
       debugPrint(
-        'Supabase authentication event: '
-        '${state.event}',
+        'Supabase authentication event: $event',
+      );
+
+      debugPrint(
+        'Authentication session user: '
+        '${session?.user.id}',
       );
 
       /*
-       * Do not navigate here during password
-       * recovery.
+       * Password recovery creates a temporary
+       * authenticated session.
        *
-       * VerifyResetOtpScreen is responsible for
-       * opening ResetPasswordScreen after:
-       *
-       * verifyOTP(
-       *   type: OtpType.recovery,
-       * )
+       * The password-reset screens handle
+       * navigation for this event.
        */
-      if (state.event ==
-          AuthChangeEvent
-              .passwordRecovery) {
+      if (event ==
+          AuthChangeEvent.passwordRecovery) {
         debugPrint(
-          'Password recovery session detected. '
-          'Navigation is handled by the OTP screen.',
+          'Password recovery session detected.',
         );
 
         return;
       }
 
       /*
-       * Reload user settings after a normal
-       * sign-in or after Supabase restores an
-       * existing session.
-       *
-       * OTP verification may also create a
-       * signedIn event. This block only loads
-       * settings and does not navigate.
+       * Only handle an actual Supabase signed-out
+       * event once.
        */
-      if (state.event ==
-              AuthChangeEvent
-                  .signedIn ||
-          state.event ==
-              AuthChangeEvent
-                  .initialSession) {
-        /*
-         * Ensure a valid user exists before
-         * loading user-specific settings.
-         */
-        final User? currentUser =
-            state.session?.user ??
-                Supabase.instance.client.auth
-                    .currentUser;
-
-        if (currentUser == null) {
+      if (event == AuthChangeEvent.signedOut) {
+        if (_isHandlingSignOut) {
           debugPrint(
-            'No authenticated user is available.',
+            'Sign-out handling already in progress.',
           );
 
           return;
         }
 
-        try {
-          await languageProvider
-              .loadSavedLanguage();
-        } catch (error, stackTrace) {
-          debugPrint(
-            'Could not reload language '
-            'after authentication: $error',
-          );
-
-          debugPrintStack(
-            stackTrace: stackTrace,
-          );
-        }
+        _isHandlingSignOut = true;
 
         try {
-          await themeProvider
-              .loadTheme();
-        } catch (error, stackTrace) {
-          debugPrint(
-            'Could not reload theme '
-            'after authentication: $error',
+          await _handleSignedOut(
+            languageProvider: languageProvider,
+            themeProvider: themeProvider,
           );
-
-          debugPrintStack(
-            stackTrace: stackTrace,
-          );
+        } finally {
+          _isHandlingSignOut = false;
         }
+
+        return;
       }
 
       /*
-       * Reset provider values and local
-       * notifications after logout.
+       * Supabase refreshes access tokens
+       * automatically.
+       *
+       * Do not reload language and theme every
+       * time the token changes.
        */
-      if (state.event ==
-          AuthChangeEvent.signedOut) {
-        languageProvider
-            .resetLanguage();
+      if (event ==
+          AuthChangeEvent.tokenRefreshed) {
+        debugPrint(
+          'Supabase session refreshed automatically.',
+        );
 
-        try {
-          await themeProvider
-              .resetTheme();
-        } catch (error, stackTrace) {
-          debugPrint(
-            'Could not reset theme '
-            'after logout: $error',
-          );
-
-          debugPrintStack(
-            stackTrace: stackTrace,
-          );
-        }
-
-        /*
-         * Cancel local notifications belonging
-         * to the previously signed-in user.
-         *
-         * clearInbox is false because notification
-         * inbox rows should remain in Supabase.
-         */
-        try {
-          await LocalNotificationService
-              .instance
-              .cancelAllNotifications(
-            clearInbox: false,
-          );
-        } catch (error, stackTrace) {
-          debugPrint(
-            'Could not cancel local '
-            'notifications after logout: '
-            '$error',
-          );
-
-          debugPrintStack(
-            stackTrace: stackTrace,
-          );
-        }
+        return;
       }
+
+      /*
+       * Reload user settings only when the user
+       * genuinely signs in, the application restores
+       * an initial session, or the user is updated.
+       */
+      final bool shouldReloadUserSettings =
+          event == AuthChangeEvent.signedIn ||
+              event ==
+                  AuthChangeEvent.initialSession ||
+              event ==
+                  AuthChangeEvent.userUpdated;
+
+      if (!shouldReloadUserSettings) {
+        return;
+      }
+
+      final User? currentUser =
+          session?.user ??
+              Supabase.instance.client.auth.currentUser;
+
+      if (currentUser == null) {
+        if (event ==
+            AuthChangeEvent.initialSession) {
+          debugPrint(
+            'No saved Supabase session was restored.',
+          );
+        } else {
+          debugPrint(
+            'Authentication event has no active user.',
+          );
+        }
+
+        return;
+      }
+
+      debugPrint(
+        'Authenticated user available: '
+        '${currentUser.id}',
+      );
+
+      await _reloadAuthenticatedUserSettings(
+        languageProvider: languageProvider,
+        themeProvider: themeProvider,
+      );
     },
     onError: (
       Object error,
       StackTrace stackTrace,
     ) {
       debugPrint(
-        'Supabase authentication error: '
+        'Supabase authentication listener error: '
         '$error',
       );
 
       debugPrintStack(
         stackTrace: stackTrace,
+      );
+    },
+    onDone: () {
+      debugPrint(
+        'Supabase authentication listener closed.',
+      );
+    },
+  );
+}
+
+Future<void> _reloadAuthenticatedUserSettings({
+  required LanguageProvider languageProvider,
+  required ThemeProvider themeProvider,
+}) async {
+  final User? currentUser =
+      Supabase.instance.client.auth.currentUser;
+
+  if (currentUser == null) {
+    debugPrint(
+      'Cannot load user settings: '
+      'no authenticated user.',
+    );
+
+    return;
+  }
+
+  try {
+    await languageProvider.loadSavedLanguage();
+  } catch (error, stackTrace) {
+    debugPrint(
+      'Could not reload language after '
+      'authentication: $error',
+    );
+
+    debugPrintStack(
+      stackTrace: stackTrace,
+    );
+  }
+
+  /*
+   * Check again because an asynchronous operation
+   * happened before loading the theme.
+   */
+  if (Supabase.instance.client.auth.currentUser ==
+      null) {
+    debugPrint(
+      'Theme loading skipped because the '
+      'user session is no longer available.',
+    );
+
+    return;
+  }
+
+  try {
+    await themeProvider.loadTheme();
+  } catch (error, stackTrace) {
+    debugPrint(
+      'Could not reload theme after '
+      'authentication: $error',
+    );
+
+    debugPrintStack(
+      stackTrace: stackTrace,
+    );
+  }
+}
+
+Future<void> _handleSignedOut({
+  required LanguageProvider languageProvider,
+  required ThemeProvider themeProvider,
+}) async {
+  debugPrint(
+    'Handling Supabase sign-out.',
+  );
+
+  /*
+   * At this point, Supabase has already emitted
+   * signedOut. Do not call auth.signOut() again.
+   */
+  languageProvider.resetLanguage();
+
+  try {
+    await themeProvider.resetTheme(
+      saveToDatabase: false,
+    );
+
+    debugPrint(
+      'Theme reset locally without database save.',
+    );
+  } catch (error, stackTrace) {
+    debugPrint(
+      'Could not reset theme after logout: '
+      '$error',
+    );
+
+    debugPrintStack(
+      stackTrace: stackTrace,
+    );
+  }
+
+  try {
+    await LocalNotificationService.instance
+        .cancelAllNotifications(
+      clearInbox: false,
+    );
+
+    debugPrint(
+      'Local notifications cancelled.',
+    );
+  } catch (error, stackTrace) {
+    debugPrint(
+      'Could not cancel local notifications '
+      'after logout: $error',
+    );
+
+    debugPrintStack(
+      stackTrace: stackTrace,
+    );
+  }
+
+  /*
+   * Ensure navigation occurs after the current
+   * Flutter frame finishes.
+   */
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) {
+      final NavigatorState? navigator =
+          navigatorKey.currentState;
+
+      if (navigator == null) {
+        debugPrint(
+          'Login navigation skipped: '
+          'navigator unavailable.',
+        );
+
+        return;
+      }
+
+      navigator.pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              const LoginScreen(),
+        ),
+        (
+          Route<dynamic> route,
+        ) =>
+            false,
       );
     },
   );
@@ -336,94 +427,53 @@ class FocusGlowApp
     final ThemeProvider themeProvider =
         context.watch<ThemeProvider>();
 
-    final LanguageProvider
-        languageProvider =
-        context.watch<
-            LanguageProvider>();
+    final LanguageProvider languageProvider =
+        context.watch<LanguageProvider>();
 
     return MaterialApp(
-      navigatorKey:
-          navigatorKey,
-
-      debugShowCheckedModeBanner:
-          false,
-
-      title:
-          'Focus Glow',
-
-      /*
-       * Light theme using the user's selected
-       * primary and secondary colors.
-       */
-      theme:
-          AppTheme.lightTheme(
+      navigatorKey: navigatorKey,
+      debugShowCheckedModeBanner: false,
+      title: 'Focus Glow',
+      theme: AppTheme.lightTheme(
         primaryColor:
-            themeProvider
-                .primaryColor,
+            themeProvider.primaryColor,
         secondaryColor:
-            themeProvider
-                .secondaryColor,
+            themeProvider.secondaryColor,
       ),
-
-      /*
-       * Dark theme using the user's selected
-       * primary and secondary colors.
-       */
-      darkTheme:
-          AppTheme.darkTheme(
+      darkTheme: AppTheme.darkTheme(
         primaryColor:
-            themeProvider
-                .primaryColor,
+            themeProvider.primaryColor,
         secondaryColor:
-            themeProvider
-                .secondaryColor,
+            themeProvider.secondaryColor,
       ),
-
       themeMode:
           themeProvider.themeMode,
-
       locale:
           languageProvider.locale,
-
       localizationsDelegates:
           AppLocalizations
               .localizationsDelegates,
-
       supportedLocales:
-          AppLocalizations
-              .supportedLocales,
-
-      localeResolutionCallback:
-          (
+          AppLocalizations.supportedLocales,
+      localeResolutionCallback: (
         Locale? locale,
-        Iterable<Locale>
-            supportedLocales,
+        Iterable<Locale> supportedLocales,
       ) {
         if (locale == null) {
-          return const Locale(
-            'en',
-          );
+          return const Locale('en');
         }
 
-        for (
-          final Locale
-              supportedLocale
-          in supportedLocales
-        ) {
-          if (supportedLocale
-                  .languageCode ==
+        for (final Locale supportedLocale
+            in supportedLocales) {
+          if (supportedLocale.languageCode ==
               locale.languageCode) {
             return supportedLocale;
           }
         }
 
-        return const Locale(
-          'en',
-        );
+        return const Locale('en');
       },
-
-      home:
-          const SplashScreen(),
+      home: const SplashScreen(),
     );
   }
 }

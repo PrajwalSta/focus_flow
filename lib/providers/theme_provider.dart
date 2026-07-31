@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../services/theme_color/theme_color_service.dart';
 import '../../services/theme_color/theme_service.dart';
@@ -30,10 +31,6 @@ class ThemeProvider extends ChangeNotifier {
   String get selectedThemeColor =>
       _selectedThemeColor;
 
-  /// Main theme colour.
-  ///
-  /// Use with:
-  /// Theme.of(context).colorScheme.primary
   Color get primaryColor {
     switch (_selectedThemeColor) {
       case 'ocean':
@@ -69,10 +66,6 @@ class ThemeProvider extends ChangeNotifier {
     }
   }
 
-  /// Supporting theme colour.
-  ///
-  /// Use with:
-  /// Theme.of(context).colorScheme.secondary
   Color get secondaryColor {
     switch (_selectedThemeColor) {
       case 'ocean':
@@ -108,22 +101,18 @@ class ThemeProvider extends ChangeNotifier {
     }
   }
 
-  /// Text/icons placed on the primary colour.
   Color get onPrimaryColor {
     return _contrastColor(
       primaryColor,
     );
   }
 
-  /// Text/icons placed on the secondary colour.
   Color get onSecondaryColor {
     return _contrastColor(
       secondaryColor,
     );
   }
 
-  /// Gradient using the selected primary
-  /// and secondary colors.
   LinearGradient get themeGradient {
     return LinearGradient(
       begin: Alignment.centerLeft,
@@ -135,8 +124,6 @@ class ThemeProvider extends ChangeNotifier {
     );
   }
 
-  /// Loads dark/light mode and selected
-  /// theme colour from storage/backend.
   Future<void> loadThemeSettings() async {
     _isLoading = true;
     notifyListeners();
@@ -152,15 +139,19 @@ class ThemeProvider extends ChangeNotifier {
 
       _themeMode =
           savedThemeMode ??
-          ThemeMode.dark;
+              ThemeMode.dark;
 
       _selectedThemeColor =
           _validateThemeColor(
         savedThemeColor,
       );
-    } catch (error) {
+    } catch (error, stackTrace) {
       debugPrint(
         'Failed to load theme settings: $error',
+      );
+
+      debugPrintStack(
+        stackTrace: stackTrace,
       );
 
       _themeMode =
@@ -174,14 +165,10 @@ class ThemeProvider extends ChangeNotifier {
     }
   }
 
-  /// Alias for existing code that calls
-  /// loadTheme().
   Future<void> loadTheme() async {
     await loadThemeSettings();
   }
 
-  /// Changes the selected colour preset
-  /// and saves it.
   Future<void> changeThemeColor(
     String colorName,
   ) async {
@@ -208,9 +195,7 @@ class ThemeProvider extends ChangeNotifier {
           .saveThemeColor(
         newColor,
       );
-    } catch (error) {
-      // Restore the previous colour when
-      // saving fails.
+    } catch (error, stackTrace) {
       _selectedThemeColor =
           previousColor;
 
@@ -220,11 +205,14 @@ class ThemeProvider extends ChangeNotifier {
         'Failed to save theme colour: $error',
       );
 
+      debugPrintStack(
+        stackTrace: stackTrace,
+      );
+
       rethrow;
     }
   }
 
-  /// Changes dark/light mode and saves it.
   Future<void> toggleTheme(
     bool useDarkMode,
   ) async {
@@ -250,7 +238,7 @@ class ThemeProvider extends ChangeNotifier {
           .saveThemeMode(
         newMode,
       );
-    } catch (error) {
+    } catch (error, stackTrace) {
       _themeMode =
           previousMode;
 
@@ -260,13 +248,17 @@ class ThemeProvider extends ChangeNotifier {
         'Failed to save theme mode: $error',
       );
 
+      debugPrintStack(
+        stackTrace: stackTrace,
+      );
+
       rethrow;
     }
   }
 
-  /// Restores the original app design:
-  /// dark mode + purple/cyan colors.
-  Future<void> resetToOriginalTheme() async {
+  Future<void> resetToOriginalTheme({
+    bool saveToDatabase = true,
+  }) async {
     final ThemeMode previousMode =
         _themeMode;
 
@@ -281,6 +273,26 @@ class ThemeProvider extends ChangeNotifier {
 
     notifyListeners();
 
+    if (!saveToDatabase) {
+      debugPrint(
+        'Theme reset locally without database save.',
+      );
+
+      return;
+    }
+
+    final User? user =
+        Supabase.instance.client.auth.currentUser;
+
+    if (user == null) {
+      debugPrint(
+        'Theme database reset skipped: '
+        'no authenticated user.',
+      );
+
+      return;
+    }
+
     try {
       await _themeService
           .saveThemeMode(
@@ -291,7 +303,11 @@ class ThemeProvider extends ChangeNotifier {
           .saveThemeColor(
         'purple',
       );
-    } catch (error) {
+
+      debugPrint(
+        'Theme reset and saved successfully.',
+      );
+    } catch (error, stackTrace) {
       _themeMode =
           previousMode;
 
@@ -304,18 +320,23 @@ class ThemeProvider extends ChangeNotifier {
         'Failed to reset theme: $error',
       );
 
+      debugPrintStack(
+        stackTrace: stackTrace,
+      );
+
       rethrow;
     }
   }
 
-  /// Alias for existing code that calls
-  /// resetTheme().
-  Future<void> resetTheme() async {
-    await resetToOriginalTheme();
+  Future<void> resetTheme({
+    bool saveToDatabase = true,
+  }) async {
+    await resetToOriginalTheme(
+      saveToDatabase:
+          saveToDatabase,
+    );
   }
 
-  /// Prevents unsupported values from
-  /// being saved or loaded.
   String _validateThemeColor(
     String? colorName,
   ) {
@@ -331,9 +352,9 @@ class ThemeProvider extends ChangeNotifier {
 
     final String value =
         colorName
-            ?.trim()
-            .toLowerCase() ??
-        'purple';
+                ?.trim()
+                .toLowerCase() ??
+            'purple';
 
     if (allowedColors.contains(
       value,
@@ -344,8 +365,6 @@ class ThemeProvider extends ChangeNotifier {
     return 'purple';
   }
 
-  /// Automatically chooses readable
-  /// black or white text.
   Color _contrastColor(
     Color backgroundColor,
   ) {

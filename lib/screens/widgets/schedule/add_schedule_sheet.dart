@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../l10n/app_localizations.dart';
-
 import '../../../models/schedule_model.dart';
-import '../../../services/schedule/schedule_service.dart';
 import '../../../services/schedule/schedule_csv_import_service.dart';
+import '../../../services/schedule/schedule_service.dart';
 import '../../../services/schedule/schedule_template_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_constants.dart';
@@ -59,8 +58,10 @@ class AddScheduleSheet extends StatefulWidget {
   }
 }
 
-class _AddScheduleSheetState extends State<AddScheduleSheet> {
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+class _AddScheduleSheetState
+    extends State<AddScheduleSheet> {
+  final GlobalKey<FormState> _formKey =
+      GlobalKey<FormState>();
 
   final TextEditingController _titleController =
       TextEditingController();
@@ -157,15 +158,13 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
             ),
             timePickerTheme:
                 TimePickerThemeData(
-              dialHandColor:
-                  activeColor,
+              dialHandColor: activeColor,
               hourMinuteColor:
                   activeColor.withValues(
                 alpha: 0.15,
               ),
               hourMinuteTextColor:
-                  theme.colorScheme
-                      .onSurface,
+                  theme.colorScheme.onSurface,
               dayPeriodColor:
                   activeColor.withValues(
                 alpha: 0.15,
@@ -183,8 +182,7 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
     }
 
     setState(() {
-      _selectedTime =
-          selectedTime;
+      _selectedTime = selectedTime;
     });
   }
 
@@ -253,8 +251,7 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
     }
 
     setState(() {
-      _selectedDate =
-          selectedDate;
+      _selectedDate = selectedDate;
     });
   }
 
@@ -352,7 +349,9 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
       final ScheduleCategory category
       in CategorySelector.categories
     ) {
-      if (category.name.trim().toLowerCase() ==
+      if (category.name
+              .trim()
+              .toLowerCase() ==
           normalisedName) {
         return category;
       }
@@ -378,7 +377,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
       }
 
       _showMessage(
-        AppLocalizations.of(context)!.csvTemplateReady,
+        AppLocalizations.of(context)!
+            .csvTemplateReady,
       );
     } catch (error, stackTrace) {
       debugPrint(
@@ -394,7 +394,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
       }
 
       _showMessage(
-        AppLocalizations.of(context)!.unableToPrepareTemplate(
+        AppLocalizations.of(context)!
+            .unableToPrepareTemplate(
           _cleanError(error),
         ),
       );
@@ -419,7 +420,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
 
     if (currentUser == null) {
       _showMessage(
-        AppLocalizations.of(context)!.loginBeforeImportingSchedules,
+        AppLocalizations.of(context)!
+            .loginBeforeImportingSchedules,
       );
       return;
     }
@@ -436,7 +438,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
         _selectedFileName = result.fileName;
       });
 
-      final List<CsvScheduleData> validSchedules =
+      final List<CsvScheduleData>
+          validSchedules =
           <CsvScheduleData>[];
 
       final List<String> allErrors =
@@ -510,7 +513,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
 
           if (category == null) {
             throw Exception(
-              AppLocalizations.of(context)!.unknownCategory,
+              AppLocalizations.of(context)!
+                  .unknownCategory,
             );
           }
 
@@ -524,7 +528,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
             importedTime,
           );
 
-          final Map<String, dynamic> insertedRow =
+          final Map<String, dynamic>
+              insertedRow =
               await _scheduleService.addSchedule(
             title: csvSchedule.title,
             time: formattedTime,
@@ -542,7 +547,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
           if (scheduleId == null ||
               scheduleId.isEmpty) {
             throw Exception(
-              AppLocalizations.of(context)!.scheduleIdNotReturned,
+              AppLocalizations.of(context)!
+                  .scheduleIdNotReturned,
             );
           }
 
@@ -555,12 +561,15 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
             scheduleDate:
                 csvSchedule.scheduleDateTime,
             category: category.name,
-            categoryColor: category.color,
-            focusMode: csvSchedule.focusMode,
+            categoryColor:
+                category.color,
+            focusMode:
+                csvSchedule.focusMode,
             durationMinutes:
                 csvSchedule.durationMinutes,
             completed:
-                insertedRow['completed'] == true,
+                insertedRow['completed'] ==
+                    true,
             notificationId:
                 _parseNotificationId(
               insertedRow['notification_id'],
@@ -603,7 +612,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
       if (importedCount == 0 ||
           lastImportedSchedule == null) {
         _showMessage(
-          AppLocalizations.of(context)!.noSchedulesImported,
+          AppLocalizations.of(context)!
+              .noSchedulesImported,
         );
         return;
       }
@@ -644,7 +654,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
       }
 
       _showMessage(
-        AppLocalizations.of(context)!.unableToImportCsv(
+        AppLocalizations.of(context)!
+            .unableToImportCsv(
           _cleanError(error),
         ),
       );
@@ -665,152 +676,452 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
     final bool? confirmed =
         await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (
         BuildContext dialogContext,
       ) {
+        final ThemeData theme =
+            Theme.of(dialogContext);
+
+        final ColorScheme colorScheme =
+            theme.colorScheme;
+
         final AppLocalizations localizations =
-            AppLocalizations.of(dialogContext)!;
+            AppLocalizations.of(
+          dialogContext,
+        )!;
 
-        final int previewCount =
-            schedules.length > 5
-                ? 5
-                : schedules.length;
+        final MediaQueryData mediaQuery =
+            MediaQuery.of(dialogContext);
 
-        return AlertDialog(
-          title: Text(
-            localizations.importSchedulesQuestion,
+        final Size screenSize =
+            mediaQuery.size;
+
+        final bool isCompact =
+            screenSize.width < 600 ||
+                screenSize.height < 720;
+
+        final bool useVerticalButtons =
+            screenSize.width < 430;
+
+        final double availableHeight =
+            screenSize.height -
+                mediaQuery.padding.top -
+                mediaQuery.padding.bottom;
+
+        final double dialogHeight =
+            isCompact
+                ? availableHeight * 0.78
+                : availableHeight * 0.72;
+
+        final double dialogWidth =
+            isCompact
+                ? screenSize.width * 0.88
+                : 620;
+
+        return Dialog(
+          insetPadding: EdgeInsets.symmetric(
+            horizontal:
+                isCompact ? 14 : 28,
+            vertical:
+                isCompact ? 14 : 28,
           ),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: Column(
-              mainAxisSize:
-                  MainAxisSize.min,
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-              children: [
-                Text(
-                  fileName,
-                  style: const TextStyle(
-                    fontWeight:
-                        FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(
-                  height: 8,
-                ),
-                Text(
-                  localizations.validSchedulesFound(
-                    schedules.length,
-                  ),
-                ),
-                if (skippedCount > 0) ...[
-                  const SizedBox(
-                    height: 4,
-                  ),
+          backgroundColor:
+              theme.dialogTheme.backgroundColor ??
+                  colorScheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius:
+                BorderRadius.circular(24),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: SizedBox(
+            width: dialogWidth,
+            height: dialogHeight,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                isCompact ? 18 : 24,
+                isCompact ? 18 : 24,
+                isCompact ? 18 : 24,
+                isCompact ? 14 : 20,
+              ),
+              child: Column(
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                children: [
                   Text(
-                    localizations.rowsWillBeSkipped(
-                      skippedCount,
-                    ),
-                    style: const TextStyle(
-                      color: Colors.orange,
+                    localizations
+                        .importSchedulesQuestion,
+                    maxLines: 2,
+                    overflow:
+                        TextOverflow.ellipsis,
+                    style: theme
+                        .textTheme
+                        .headlineSmall
+                        ?.copyWith(
+                      fontSize:
+                          isCompact ? 23 : 27,
+                      fontWeight:
+                          FontWeight.w700,
                     ),
                   ),
-                ],
-                const SizedBox(
-                  height: 12,
-                ),
-                ConstrainedBox(
-                  constraints:
-                      const BoxConstraints(
-                    maxHeight: 340,
-                  ),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: previewCount,
-                    itemBuilder: (
-                      BuildContext context,
-                      int index,
-                    ) {
-                      final CsvScheduleData
-                          schedule =
-                          schedules[index];
 
-                      return ListTile(
-                        contentPadding:
-                            EdgeInsets.zero,
-                        leading:
-                            const CircleAvatar(
-                          child: Icon(
-                            Icons
-                                .event_note_rounded,
-                          ),
-                        ),
-                        title: Text(
-                          schedule.title,
-                        ),
-                        subtitle: Text(
-                          '${_formatDisplayDate(
-                            schedule
-                                .scheduleDateTime,
-                          )} • '
-                          '${_formatTime(
-                            TimeOfDay
-                                .fromDateTime(
-                              schedule
-                                  .scheduleDateTime,
-                            ),
-                          )}\n'
-                          '${schedule.category} • '
-                          '${localizations.minutesShort(
-                            schedule.durationMinutes,
-                          )}',
-                        ),
-                        isThreeLine: true,
-                      );
-                    },
+                  SizedBox(
+                    height:
+                        isCompact ? 12 : 16,
                   ),
-                ),
-                if (schedules.length >
-                    previewCount) ...[
+
+                  Text(
+                    fileName,
+                    maxLines: 2,
+                    overflow:
+                        TextOverflow.ellipsis,
+                    style: theme
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(
+                      fontWeight:
+                          FontWeight.w700,
+                    ),
+                  ),
+
+                  const SizedBox(
+                    height: 7,
+                  ),
+
+                  Text(
+                    localizations
+                        .validSchedulesFound(
+                      schedules.length,
+                    ),
+                    style:
+                        theme.textTheme.bodyMedium,
+                  ),
+
+                  if (skippedCount > 0) ...[
+                    const SizedBox(
+                      height: 5,
+                    ),
+                    Text(
+                      localizations
+                          .rowsWillBeSkipped(
+                        skippedCount,
+                      ),
+                      maxLines: 2,
+                      overflow:
+                          TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.orange,
+                        fontSize: 13,
+                        fontWeight:
+                            FontWeight.w500,
+                      ),
+                    ),
+                  ],
+
+                  SizedBox(
+                    height:
+                        isCompact ? 10 : 14,
+                  ),
+
+                  Expanded(
+                    child: Scrollbar(
+                      thumbVisibility: true,
+                      child: ListView.separated(
+                        padding:
+                            const EdgeInsets.only(
+                          right: 12,
+                          bottom: 8,
+                        ),
+                        itemCount:
+                            schedules.length,
+                        separatorBuilder: (
+                          BuildContext context,
+                          int index,
+                        ) {
+                          return SizedBox(
+                            height:
+                                isCompact ? 2 : 6,
+                          );
+                        },
+                        itemBuilder: (
+                          BuildContext context,
+                          int index,
+                        ) {
+                          final CsvScheduleData
+                              schedule =
+                              schedules[index];
+
+                          return ListTile(
+                            dense: isCompact,
+                            visualDensity:
+                                VisualDensity(
+                              horizontal: 0,
+                              vertical:
+                                  isCompact
+                                      ? -2
+                                      : 0,
+                            ),
+                            contentPadding:
+                                EdgeInsets.zero,
+                            minLeadingWidth:
+                                isCompact
+                                    ? 40
+                                    : 48,
+                            leading:
+                                CircleAvatar(
+                              radius:
+                                  isCompact
+                                      ? 20
+                                      : 23,
+                              backgroundColor:
+                                  colorScheme
+                                      .primary
+                                      .withValues(
+                                alpha: 0.16,
+                              ),
+                              child: Icon(
+                                Icons
+                                    .event_note_rounded,
+                                size:
+                                    isCompact
+                                        ? 20
+                                        : 23,
+                                color:
+                                    colorScheme
+                                        .primary,
+                              ),
+                            ),
+                            title: Text(
+                              schedule.title,
+                              maxLines: 1,
+                              overflow:
+                                  TextOverflow
+                                      .ellipsis,
+                              style: TextStyle(
+                                fontSize:
+                                    isCompact
+                                        ? 15
+                                        : 16,
+                                fontWeight:
+                                    FontWeight
+                                        .w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '${_formatDisplayDate(
+                                schedule
+                                    .scheduleDateTime,
+                              )} • '
+                              '${_formatTime(
+                                TimeOfDay
+                                    .fromDateTime(
+                                  schedule
+                                      .scheduleDateTime,
+                                ),
+                              )}\n'
+                              '${schedule.category} • '
+                              '${localizations.minutesShort(
+                                schedule
+                                    .durationMinutes,
+                              )}',
+                              maxLines: 2,
+                              overflow:
+                                  TextOverflow
+                                      .ellipsis,
+                              style: TextStyle(
+                                color: colorScheme
+                                    .onSurfaceVariant,
+                                fontSize:
+                                    isCompact
+                                        ? 12
+                                        : 13,
+                                height: 1.25,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+
                   const SizedBox(
                     height: 8,
                   ),
-                  Text(
-                    localizations.andMore(
-                      schedules.length - previewCount,
+
+                  Divider(
+                    height: 1,
+                    color: colorScheme
+                        .outlineVariant
+                        .withValues(
+                      alpha: 0.55,
                     ),
                   ),
+
+                  const SizedBox(
+                    height: 12,
+                  ),
+
+                  if (useVerticalButtons)
+                    Column(
+                      crossAxisAlignment:
+                          CrossAxisAlignment
+                              .stretch,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: () {
+                            Navigator.of(
+                              dialogContext,
+                            ).pop(true);
+                          },
+                          icon: const Icon(
+                            Icons
+                                .upload_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            localizations
+                                .importCount(
+                              schedules.length,
+                            ),
+                            maxLines: 1,
+                            overflow:
+                                TextOverflow
+                                    .ellipsis,
+                          ),
+                          style: FilledButton
+                              .styleFrom(
+                            minimumSize:
+                                const Size
+                                    .fromHeight(
+                              46,
+                            ),
+                            shape:
+                                RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius
+                                      .circular(
+                                12,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(
+                          height: 8,
+                        ),
+                        OutlinedButton(
+                          onPressed: () {
+                            Navigator.of(
+                              dialogContext,
+                            ).pop(false);
+                          },
+                          style:
+                              OutlinedButton
+                                  .styleFrom(
+                            minimumSize:
+                                const Size
+                                    .fromHeight(
+                              44,
+                            ),
+                            shape:
+                                RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius
+                                      .circular(
+                                12,
+                              ),
+                            ),
+                          ),
+                          child: Text(
+                            localizations.cancel,
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    Row(
+                      children: [
+                        Expanded(
+                          child:
+                              OutlinedButton(
+                            onPressed: () {
+                              Navigator.of(
+                                dialogContext,
+                              ).pop(false);
+                            },
+                            style:
+                                OutlinedButton
+                                    .styleFrom(
+                              minimumSize:
+                                  const Size
+                                      .fromHeight(
+                                46,
+                              ),
+                              shape:
+                                  RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius
+                                        .circular(
+                                  12,
+                                ),
+                              ),
+                            ),
+                            child: Text(
+                              localizations
+                                  .cancel,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(
+                          width: 12,
+                        ),
+                        Expanded(
+                          child:
+                              FilledButton.icon(
+                            onPressed: () {
+                              Navigator.of(
+                                dialogContext,
+                              ).pop(true);
+                            },
+                            icon: const Icon(
+                              Icons
+                                  .upload_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              localizations
+                                  .importCount(
+                                schedules.length,
+                              ),
+                              maxLines: 1,
+                              overflow:
+                                  TextOverflow
+                                      .ellipsis,
+                            ),
+                            style:
+                                FilledButton
+                                    .styleFrom(
+                              minimumSize:
+                                  const Size
+                                      .fromHeight(
+                                46,
+                              ),
+                              shape:
+                                  RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius
+                                        .circular(
+                                  12,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
-              ],
+              ),
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(
-                  dialogContext,
-                ).pop(false);
-              },
-              child: Text(
-                localizations.cancel,
-              ),
-            ),
-            FilledButton.icon(
-              onPressed: () {
-                Navigator.of(
-                  dialogContext,
-                ).pop(true);
-              },
-              icon: const Icon(
-                Icons.upload_rounded,
-              ),
-              label: Text(
-                localizations.importCount(
-                  schedules.length,
-                ),
-              ),
-            ),
-          ],
         );
       },
     );
@@ -827,7 +1138,9 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
         BuildContext dialogContext,
       ) {
         final AppLocalizations localizations =
-            AppLocalizations.of(dialogContext)!;
+            AppLocalizations.of(
+          dialogContext,
+        )!;
 
         return AlertDialog(
           title: Text(
@@ -837,7 +1150,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
             width: double.maxFinite,
             child: errors.isEmpty
                 ? Text(
-                    localizations.noValidSchedulesFound,
+                    localizations
+                        .noValidSchedulesFound,
                   )
                 : ConstrainedBox(
                     constraints:
@@ -922,7 +1236,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
 
     if (title.isEmpty) {
       _showMessage(
-        AppLocalizations.of(context)!.enterScheduleTitle,
+        AppLocalizations.of(context)!
+            .enterScheduleTitle,
       );
       return;
     }
@@ -935,7 +1250,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
     if (duration == null ||
         duration <= 0) {
       _showMessage(
-        AppLocalizations.of(context)!.enterValidDuration,
+        AppLocalizations.of(context)!
+            .enterValidDuration,
       );
       return;
     }
@@ -945,7 +1261,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
 
     if (currentUser == null) {
       _showMessage(
-        AppLocalizations.of(context)!.loginBeforeSavingSchedule,
+        AppLocalizations.of(context)!
+            .loginBeforeSavingSchedule,
       );
       return;
     }
@@ -957,7 +1274,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
       DateTime.now(),
     )) {
       _showMessage(
-        AppLocalizations.of(context)!.selectFutureDateTime,
+        AppLocalizations.of(context)!
+            .selectFutureDateTime,
       );
       return;
     }
@@ -1000,14 +1318,14 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
         '$_selectedFocusMode',
       );
 
-      final Map<String, dynamic> insertedRow =
+      final Map<String, dynamic>
+          insertedRow =
           await _scheduleService.addSchedule(
         title: title,
         time: formattedTime,
         scheduleDateTime:
             scheduleDateTime,
-        durationMinutes:
-            duration,
+        durationMinutes: duration,
         category:
             _selectedCategory.name,
         focusMode:
@@ -1025,7 +1343,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
       if (scheduleId == null ||
           scheduleId.isEmpty) {
         throw Exception(
-          AppLocalizations.of(context)!.scheduleIdNotReturned,
+          AppLocalizations.of(context)!
+              .scheduleIdNotReturned,
         );
       }
 
@@ -1095,7 +1414,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
       }
 
       _showMessage(
-        AppLocalizations.of(context)!.databaseError(
+        AppLocalizations.of(context)!
+            .databaseError(
           error.message,
         ),
       );
@@ -1114,7 +1434,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
       }
 
       _showMessage(
-        AppLocalizations.of(context)!.unableToSaveSchedule(
+        AppLocalizations.of(context)!
+            .unableToSaveSchedule(
           _cleanError(error),
         ),
       );
@@ -1275,7 +1596,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      localizations.addSchedule,
+                      localizations
+                          .addSchedule,
                       style: AppTextStyles
                           .sectionTitleDark
                           .copyWith(
@@ -1359,7 +1681,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
                               horizontal: 12,
                             ),
                             child: Text(
-                              localizations.orAddManually,
+                              localizations
+                                  .orAddManually,
                               style: TextStyle(
                                 color:
                                     labelColor,
@@ -1386,7 +1709,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
                         height: 22,
                       ),
                       _SectionLabel(
-                        text: localizations.title,
+                        text:
+                            localizations.title,
                         color: labelColor,
                       ),
                       const SizedBox(
@@ -1400,7 +1724,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
                         height: 18,
                       ),
                       _SectionLabel(
-                        text: localizations.category,
+                        text: localizations
+                            .category,
                         color: labelColor,
                       ),
                       const SizedBox(
@@ -1428,7 +1753,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
                         height: 18,
                       ),
                       _SectionLabel(
-                        text: localizations.date,
+                        text:
+                            localizations.date,
                         color: labelColor,
                       ),
                       const SizedBox(
@@ -1568,7 +1894,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
                         height: 18,
                       ),
                       _SectionLabel(
-                        text: localizations.focusMode,
+                        text:
+                            localizations.focusMode,
                         color: labelColor,
                       ),
                       const SizedBox(
@@ -1614,7 +1941,8 @@ class _AddScheduleSheetState extends State<AddScheduleSheet> {
   }
 }
 
-class _SectionLabel extends StatelessWidget {
+class _SectionLabel
+    extends StatelessWidget {
   final String text;
   final Color color;
 

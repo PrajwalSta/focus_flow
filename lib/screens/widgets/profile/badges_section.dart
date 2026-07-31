@@ -60,7 +60,6 @@ class _BadgesSectionState
     }
 
     try {
-      await _badgeService.checkBadges();
 
       final List<Map<String, dynamic>>
           badgeRows =

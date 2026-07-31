@@ -587,6 +587,7 @@ class _SettingsScreenState
                           divider(context),
 
                           SettingTile(
+                            key:const Key('notifications_setting_tile'),
                             icon: Icons
                                 .notifications_none,
                             iconColor:

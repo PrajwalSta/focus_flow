@@ -62,7 +62,9 @@ class _LoginScreenState
     emailController.dispose();
     passwordController.dispose();
 
-    biometricAuthService.cancelAuthentication();
+    if (biometricAuthService.isAuthenticating) {
+      biometricAuthService.cancelAuthentication();
+    }
 
     super.dispose();
   }
@@ -454,67 +456,21 @@ class _LoginScreenState
         );
       }
 
-      Session? activeSession =
+      final Session? activeSession =
           supabase.auth.currentSession;
 
-      User? activeUser =
+      final User? activeUser =
           supabase.auth.currentUser;
 
       /*
-       * Try to refresh the Supabase access token.
-       *
-       * If refreshing fails because the device is
-       * temporarily offline, continue only when the
-       * local session and user are still available.
+       * Do not manually refresh the Supabase session here.
+       * Supabase refreshes access tokens automatically.
        */
-      try {
-        final AuthResponse refreshResponse =
-            await supabase.auth.refreshSession();
-
-        activeSession =
-            refreshResponse.session ??
-                supabase.auth.currentSession;
-
-        activeUser =
-            refreshResponse.user ??
-                supabase.auth.currentUser;
-      } on AuthException catch (error) {
-        debugPrint(
-          'Session refresh failed: '
-          '${error.message}',
-        );
-
-        activeSession =
-            supabase.auth.currentSession;
-
-        activeUser =
-            supabase.auth.currentUser;
-
-        if (activeSession == null ||
-            activeUser == null) {
-          rethrow;
-        }
-      } catch (error) {
-        debugPrint(
-          'Session refresh exception: $error',
-        );
-
-        activeSession =
-            supabase.auth.currentSession;
-
-        activeUser =
-            supabase.auth.currentUser;
-
-        if (activeSession == null ||
-            activeUser == null) {
-          rethrow;
-        }
-      }
-
       if (activeSession == null ||
           activeUser == null) {
         throw const AuthException(
-          'Your saved login session has expired.',
+          'Your saved login session has expired. '
+          'Please log in with email and password.',
         );
       }
 
