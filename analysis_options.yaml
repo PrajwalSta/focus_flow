@@ -7,9 +7,12 @@
 
 # The following line activates a set of recommended lints for Flutter apps,
 # packages, and plugins designed to encourage good coding practices.
+<<<<<<< HEAD
 analyzer:
   errors:
     use_build_context_synchronously: ignore
+=======
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 include: package:flutter_lints/flutter.yaml
 
 linter:

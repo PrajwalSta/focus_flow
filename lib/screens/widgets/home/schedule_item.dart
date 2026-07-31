@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+<<<<<<< HEAD
 import '../../theme/app_constants.dart';
 
+=======
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 class ScheduleItem extends StatelessWidget {
   final String title;
   final String time;
@@ -16,6 +19,7 @@ class ScheduleItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+<<<<<<< HEAD
     final ThemeData theme =
         Theme.of(context);
 
@@ -79,6 +83,41 @@ class ScheduleItem extends StatelessWidget {
                 color: colorScheme
                     .onSurfaceVariant,
               ),
+=======
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: theme.dividerColor.withValues(alpha: 0.4),
+        ),
+      ),
+      child: Material(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(16),
+        child: ListTile(
+          leading: Text(
+            emoji,
+            style: const TextStyle(
+              fontSize: 24,
+            ),
+          ),
+          title: Text(
+            title,
+            style: TextStyle(
+              color: colorScheme.onSurface,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          subtitle: Text(
+            time,
+            style: TextStyle(
+              color: colorScheme.onSurfaceVariant,
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
             ),
           ),
         ),

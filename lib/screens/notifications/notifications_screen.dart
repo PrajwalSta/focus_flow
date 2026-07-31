@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 
 import 'package:flutter/material.dart';
 import 'package:flutter_app_focus_glow/services/notifications/notification_setting_service.dart';
@@ -5,6 +6,12 @@ import 'package:flutter_app_focus_glow/services/notifications/notification_setti
 import '../../data/notification_data.dart';
 import '../../models/notification_setting.dart';
 
+=======
+import 'package:flutter/material.dart';
+
+import '../../data/notification_data.dart';
+import '../../models/notification_setting.dart';
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 import '../main_screen.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/notifications/notification_card.dart';
@@ -13,15 +20,20 @@ import '../widgets/notifications/notification_section_title.dart';
 import '../widgets/notifications/notification_tile.dart';
 
 class NotificationsScreen extends StatefulWidget {
+<<<<<<< HEAD
   const NotificationsScreen({
     super.key,
   });
+=======
+  const NotificationsScreen({super.key});
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 
   @override
   State<NotificationsScreen> createState() =>
       _NotificationsScreenState();
 }
 
+<<<<<<< HEAD
 class _NotificationsScreenState
     extends State<NotificationsScreen> {
   static const int selectedIndex = 4;
@@ -227,6 +239,12 @@ class _NotificationsScreenState
       return;
     }
 
+=======
+class _NotificationsScreenState extends State<NotificationsScreen> {
+  static const int selectedIndex = 4;
+
+  void _handleBottomNavTap(int index) {
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
@@ -234,17 +252,28 @@ class _NotificationsScreenState
           initialIndex: index,
         ),
       ),
+<<<<<<< HEAD
       (Route<dynamic> route) => false,
+=======
+      (route) => false,
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
     );
   }
 
   @override
   Widget build(BuildContext context) {
+<<<<<<< HEAD
     final ThemeData theme = Theme.of(context);
 
     return Scaffold(
       backgroundColor:
           theme.scaffoldBackgroundColor,
+=======
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
       bottomNavigationBar: BottomNavBar(
         currentIndex: selectedIndex,
         onTap: _handleBottomNavTap,
@@ -256,6 +285,7 @@ class _NotificationsScreenState
             vertical: 8,
           ),
           child: Column(
+<<<<<<< HEAD
             crossAxisAlignment:
                 CrossAxisAlignment.start,
             children: [
@@ -350,6 +380,37 @@ class _NotificationsScreenState
                           ),
                         ),
                       ),
+=======
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 12),
+              const NotificationHeader(),
+              const SizedBox(height: 24),
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildSection(
+                        title: 'CHANNELS',
+                        items: NotificationData.channels,
+                      ),
+                      const SizedBox(height: 24),
+                      _buildSection(
+                        title: 'ALERTS',
+                        items: NotificationData.alerts,
+                      ),
+                      const SizedBox(height: 24),
+                      _buildSection(
+                        title: 'DISPLAY',
+                        items: NotificationData.display,
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+                  ),
+                ),
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
               ),
             ],
           ),
@@ -365,17 +426,25 @@ class _NotificationsScreenState
     return SizedBox(
       width: double.infinity,
       child: Column(
+<<<<<<< HEAD
         crossAxisAlignment:
             CrossAxisAlignment.start,
+=======
+        crossAxisAlignment: CrossAxisAlignment.start,
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
         children: [
           NotificationSectionTitle(
             title: title,
           ),
+<<<<<<< HEAD
 
+=======
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
           NotificationCard(
             child: Column(
               children: List.generate(
                 items.length,
+<<<<<<< HEAD
                 (int index) {
                   final NotificationSetting setting =
                       items[index];
@@ -418,6 +487,19 @@ class _NotificationsScreenState
                           ),
                         ),
                     ],
+=======
+                (index) {
+                  final setting = items[index];
+
+                  return NotificationTile(
+                    setting: setting,
+                    showDivider: index != items.length - 1,
+                    onChanged: (value) {
+                      setState(() {
+                        setting.enabled = value;
+                      });
+                    },
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
                   );
                 },
               ),
@@ -427,5 +509,9 @@ class _NotificationsScreenState
       ),
     );
   }
+<<<<<<< HEAD
 }
 
+=======
+}
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52

@@ -6,7 +6,11 @@ class SecurityOptionTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final Widget trailing;
+<<<<<<< HEAD
   final VoidCallback? onTap;
+=======
+  final VoidCallback onTap;
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 
   const SecurityOptionTile({
     super.key,
@@ -15,7 +19,11 @@ class SecurityOptionTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.trailing,
+<<<<<<< HEAD
     this.onTap,
+=======
+    required this.onTap,
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
   });
 
   @override

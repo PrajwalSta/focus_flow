@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+<<<<<<< HEAD
 import 'package:provider/provider.dart';
 
 import '../../../models/language_model.dart';
@@ -6,6 +7,11 @@ import '../../../providers/language_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../theme/app_durations.dart';
 import '../../theme/app_spacing.dart';
+=======
+
+import '../../../data/language_data.dart';
+import '../../../models/language_model.dart';
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 import '../../main_screen.dart';
 import '../../widgets/bottom_nav_bar.dart';
 import '../../widgets/settings/language/language_app_bar.dart';
@@ -13,6 +19,7 @@ import '../../widgets/settings/language/language_header.dart';
 import '../../widgets/settings/language/language_list.dart';
 
 class LanguageScreen extends StatefulWidget {
+<<<<<<< HEAD
   const LanguageScreen({
     super.key,
   });
@@ -89,6 +96,32 @@ class _LanguageScreenState
   void _handleBottomNavTap(
     int index,
   ) {
+=======
+  const LanguageScreen({super.key});
+
+  @override
+  State<LanguageScreen> createState() => _LanguageScreenState();
+}
+
+class _LanguageScreenState extends State<LanguageScreen> {
+  LanguageModel _selectedLanguage = languageList.first;
+
+  void _changeLanguage(LanguageModel language) {
+    setState(() {
+      _selectedLanguage = language;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${language.name} selected'),
+        duration: const Duration(milliseconds: 700),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  void _handleBottomNavTap(int index) {
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
@@ -102,6 +135,7 @@ class _LanguageScreenState
 
   @override
   Widget build(BuildContext context) {
+<<<<<<< HEAD
     final ThemeData theme =
         Theme.of(context);
 
@@ -129,12 +163,19 @@ class _LanguageScreenState
     return Scaffold(
       backgroundColor:
           theme.scaffoldBackgroundColor,
+=======
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
       bottomNavigationBar: BottomNavBar(
         currentIndex: 4,
         onTap: _handleBottomNavTap,
       ),
       body: SafeArea(
         child: Padding(
+<<<<<<< HEAD
           padding:
               AppSpacing.screenPadding,
           child: Column(
@@ -183,6 +224,27 @@ class _LanguageScreenState
                             LinearProgressIndicator(),
                       ),
                   ],
+=======
+          padding: const EdgeInsets.symmetric(
+            horizontal: 22,
+            vertical: 18,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const LanguageAppBar(),
+              const SizedBox(height: 24),
+              const LanguageHeader(),
+              const SizedBox(height: 20),
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: LanguageList(
+                    languages: languageList,
+                    selectedLanguageCode: _selectedLanguage.code,
+                    onLanguageSelected: _changeLanguage,
+                  ),
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
                 ),
               ),
             ],

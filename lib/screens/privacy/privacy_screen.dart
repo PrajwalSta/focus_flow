@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+<<<<<<< HEAD
 import 'package:local_auth/local_auth.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -11,14 +12,23 @@ import '../main_screen.dart';
 import '../privacy/activity_log_screen.dart';
 import '../privacy/change_password_card.dart';
 import '../privacy/two_factor_auth_screen.dart';
+=======
+
+import '../main_screen.dart';
+import '../privacy/change_password_card.dart';
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/privacy/security_header.dart';
 import '../widgets/privacy/security_option_tile.dart';
 
 class PrivacySecurityScreen extends StatefulWidget {
+<<<<<<< HEAD
   const PrivacySecurityScreen({
     super.key,
   });
+=======
+  const PrivacySecurityScreen({super.key});
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 
   @override
   State<PrivacySecurityScreen> createState() =>
@@ -27,6 +37,7 @@ class PrivacySecurityScreen extends StatefulWidget {
 
 class _PrivacySecurityScreenState
     extends State<PrivacySecurityScreen> {
+<<<<<<< HEAD
   final SecuritySettingsService _securityService =
       SecuritySettingsService();
 
@@ -970,10 +981,28 @@ class _PrivacySecurityScreenState
             SnackBarBehavior.floating,
         backgroundColor:
             colorScheme.primary,
+=======
+  bool twoFactorAuth = true;
+  bool biometricLogin = true;
+  bool activityLog = false;
+  bool dataSharing = false;
+
+  final int selectedIndex = 4;
+
+  void _showMessage(String message) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(milliseconds: 700),
+        backgroundColor: colorScheme.primary,
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
       ),
     );
   }
 
+<<<<<<< HEAD
   // ==========================================================
   // BOTTOM NAVIGATION
   // ==========================================================
@@ -1001,10 +1030,22 @@ class _PrivacySecurityScreenState
       ) {
         return false;
       },
+=======
+  void _handleBottomNavTap(int index) {
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MainScreen(
+          initialIndex: index,
+        ),
+      ),
+      (route) => false,
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
     );
   }
 
   @override
+<<<<<<< HEAD
   Widget build(
     BuildContext context,
   ) {
@@ -1017,11 +1058,19 @@ class _PrivacySecurityScreenState
     return Scaffold(
       backgroundColor:
           theme.scaffoldBackgroundColor,
+=======
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
       bottomNavigationBar: BottomNavBar(
         currentIndex: selectedIndex,
         onTap: _handleBottomNavTap,
       ),
       body: SafeArea(
+<<<<<<< HEAD
         child: _isLoadingSettings
             ? Center(
                 child:
@@ -1204,10 +1253,127 @@ class _PrivacySecurityScreenState
                   ],
                 ),
               ),
+=======
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 20,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SecurityHeader(),
+
+              const SizedBox(height: 24),
+
+              ChangePasswordCard(
+                onUpdatePassword: (
+                  currentPassword,
+                  newPassword,
+                ) async {
+                  await Future.delayed(
+                    const Duration(seconds: 1),
+                  );
+
+                  if (!mounted) return;
+
+                  _showMessage(
+                    "Password updated successfully",
+                  );
+                },
+              ),
+
+              const SizedBox(height: 14),
+
+              SecurityOptionTile(
+                icon: Icons.shield_outlined,
+                iconColor: Colors.deepPurpleAccent,
+                title: "Two-Factor Auth",
+                subtitle: "Extra login security",
+                trailing: _buildSwitch(
+                  value: twoFactorAuth,
+                  onChanged: (value) {
+                    setState(() {
+                      twoFactorAuth = value;
+                    });
+                  },
+                ),
+                onTap: () {
+                  setState(() {
+                    twoFactorAuth = !twoFactorAuth;
+                  });
+                },
+              ),
+
+              SecurityOptionTile(
+                icon: Icons.fingerprint,
+                iconColor: Colors.cyanAccent,
+                title: "Biometric Login",
+                subtitle: "Face ID / Fingerprint",
+                trailing: _buildSwitch(
+                  value: biometricLogin,
+                  onChanged: (value) {
+                    setState(() {
+                      biometricLogin = value;
+                    });
+                  },
+                ),
+                onTap: () {
+                  setState(() {
+                    biometricLogin = !biometricLogin;
+                  });
+                },
+              ),
+
+              SecurityOptionTile(
+                icon: Icons.history,
+                iconColor: Colors.amber,
+                title: "Activity Log",
+                subtitle: "Track your sessions",
+                trailing: _buildSwitch(
+                  value: activityLog,
+                  onChanged: (value) {
+                    setState(() {
+                      activityLog = value;
+                    });
+                  },
+                ),
+                onTap: () {
+                  setState(() {
+                    activityLog = !activityLog;
+                  });
+                },
+              ),
+
+              SecurityOptionTile(
+                icon: Icons.privacy_tip_outlined,
+                iconColor: Colors.pinkAccent,
+                title: "Data Sharing",
+                subtitle: "Share analytics with us",
+                trailing: _buildSwitch(
+                  value: dataSharing,
+                  onChanged: (value) {
+                    setState(() {
+                      dataSharing = value;
+                    });
+                  },
+                ),
+                onTap: () {
+                  setState(() {
+                    dataSharing = !dataSharing;
+                  });
+                },
+              ),
+            ],
+          ),
+        ),
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
       ),
     );
   }
 
+<<<<<<< HEAD
   // ==========================================================
   // CUSTOM SWITCH
   // ==========================================================
@@ -1217,10 +1383,19 @@ class _PrivacySecurityScreenState
   }) {
     final ColorScheme colorScheme =
         Theme.of(context).colorScheme;
+=======
+  Widget _buildSwitch({
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 
     return Switch(
       value: value,
       onChanged: onChanged,
+<<<<<<< HEAD
       activeThumbColor:
           Colors.white,
       activeTrackColor:
@@ -1232,6 +1407,13 @@ class _PrivacySecurityScreenState
               .withValues(
             alpha: 0.9,
           ),
+=======
+      activeThumbColor: Colors.white,
+      activeTrackColor: colorScheme.primary,
+      inactiveThumbColor: colorScheme.onSurfaceVariant,
+      inactiveTrackColor:
+          colorScheme.outlineVariant.withValues(alpha: 0.9),
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
     );
   }
 }

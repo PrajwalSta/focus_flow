@@ -12,6 +12,7 @@ class CustomSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+<<<<<<< HEAD
     final ThemeData theme =
         Theme.of(context);
 
@@ -46,6 +47,27 @@ class CustomSwitch extends StatelessWidget {
                 MaterialTapTargetSize
                     .shrinkWrap,
           ),
+=======
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return SizedBox(
+      height: 32,
+      child: Transform.scale(
+        scale: 0.9,
+        child: Switch(
+          value: value,
+          onChanged: onChanged,
+
+          activeThumbColor: colorScheme.onPrimary,
+          activeTrackColor: colorScheme.primary,
+
+          inactiveThumbColor: colorScheme.onSurfaceVariant,
+          inactiveTrackColor:
+              colorScheme.onSurface.withValues(alpha: 0.15),
+
+          materialTapTargetSize:
+              MaterialTapTargetSize.shrinkWrap,
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
         ),
       ),
     );

@@ -5,7 +5,11 @@ import '../../theme/app_text_styles.dart';
 
 class AuthButton extends StatelessWidget {
   final String title;
+<<<<<<< HEAD
   final VoidCallback? onPressed;
+=======
+  final VoidCallback onPressed;
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 
   const AuthButton({
     super.key,

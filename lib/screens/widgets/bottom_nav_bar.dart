@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 
+<<<<<<< HEAD
 import '../../l10n/app_localizations.dart';
 
 class BottomNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
+=======
+class BottomNavBar extends StatelessWidget {
+  final int currentIndex;
+  final Function(int) onTap;
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 
   const BottomNavBar({
     super.key,
@@ -14,6 +20,7 @@ class BottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+<<<<<<< HEAD
     final ThemeData theme =
         Theme.of(context);
 
@@ -27,10 +34,13 @@ class BottomNavBar extends StatelessWidget {
     final AppLocalizations localizations =
         AppLocalizations.of(context)!;
 
+=======
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
     return BottomNavigationBar(
       currentIndex: currentIndex,
       onTap: onTap,
       type: BottomNavigationBarType.fixed,
+<<<<<<< HEAD
 
       backgroundColor: isDark
           ? const Color(0xff0D0E20)
@@ -120,6 +130,36 @@ class BottomNavBar extends StatelessWidget {
             Icons.settings,
           ),
           label: localizations.settings,
+=======
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      selectedItemColor: Colors.deepPurple,
+      unselectedItemColor: Colors.grey,
+      items: const [
+        BottomNavigationBarItem(
+          icon: Icon(Icons.home_outlined),
+          activeIcon: Icon(Icons.home),
+          label: 'Home',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.schedule_outlined),
+          activeIcon: Icon(Icons.schedule),
+          label: 'Schedule',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.bar_chart_outlined),
+          activeIcon: Icon(Icons.bar_chart),
+          label: 'Stats',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.access_time_outlined),
+          activeIcon: Icon(Icons.access_time),
+          label: 'Clocks',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.settings_outlined),
+          activeIcon: Icon(Icons.settings),
+          label: 'Settings',
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
         ),
       ],
     );

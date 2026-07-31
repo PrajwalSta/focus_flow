@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
 class LanguageAppBar extends StatelessWidget {
+<<<<<<< HEAD
   final String title;
 
   const LanguageAppBar({
     super.key,
     required this.title,
   });
+=======
+  const LanguageAppBar({super.key});
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +42,11 @@ class LanguageAppBar extends StatelessWidget {
         const SizedBox(width: 14),
 
         Text(
+<<<<<<< HEAD
           title,
+=======
+          "Language",
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
           style: theme.textTheme.headlineSmall?.copyWith(
             color: colorScheme.onSurface,
             fontSize: 24,

@@ -68,7 +68,10 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+<<<<<<< HEAD
 <key>NSFaceIDUsageDescription</key>
 <string>Use Face ID to securely access Focus Glow.</string>
+=======
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 </dict>
 </plist>

@@ -5,10 +5,14 @@ import 'blocked_app_tile.dart';
 
 class BlockedAppsCard extends StatelessWidget {
   final List<BlockedAppModel> apps;
+<<<<<<< HEAD
   final void Function(
     int index,
     bool value,
   ) onChanged;
+=======
+  final Function(int index, bool value) onChanged;
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 
   const BlockedAppsCard({
     super.key,
@@ -18,6 +22,7 @@ class BlockedAppsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+<<<<<<< HEAD
     final ThemeData theme =
         Theme.of(context);
 
@@ -68,6 +73,31 @@ class BlockedAppsCard extends StatelessWidget {
               );
             },
           ),
+=======
+    final theme = Theme.of(context);
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: theme.dividerColor.withValues(alpha: 0.4),
+        ),
+      ),
+      child: Column(
+        children: List.generate(
+          apps.length,
+          (index) {
+            return BlockedAppTile(
+              app: apps[index],
+              showDivider: index != apps.length - 1,
+              onChanged: (value) {
+                onChanged(index, value);
+              },
+            );
+          },
+>>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
         ),
       ),
     );
