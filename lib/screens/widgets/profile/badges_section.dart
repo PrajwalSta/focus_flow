@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-<<<<<<< HEAD
 import '../../../l10n/app_localizations.dart';
 import '../../../models/badge_model.dart';
 import '../../../services/profile/badge_service.dart';
@@ -219,65 +218,16 @@ class _BadgesSectionState
                   badge.earned,
             )
             .length;
-=======
-import '../../../models/badge_model.dart';
-import 'badge_card.dart';
-
-class BadgesSection extends StatelessWidget {
-  const BadgesSection({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    final badges = [
-      const BadgeModel(
-        emoji: "🌅",
-        title: "Early Bird",
-        earned: true,
-      ),
-      const BadgeModel(
-        emoji: "🦉",
-        title: "Night Owl",
-        earned: true,
-      ),
-      const BadgeModel(
-        emoji: "🔥",
-        title: "Streak 7",
-        earned: true,
-      ),
-      const BadgeModel(
-        emoji: "⚡",
-        title: "Focus 100h",
-        earned: false,
-      ),
-      const BadgeModel(
-        emoji: "📅",
-        title: "Planner Pro",
-        earned: true,
-      ),
-      const BadgeModel(
-        emoji: "🧘",
-        title: "Zen Master",
-        earned: false,
-      ),
-    ];
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 
     return SizedBox(
       width: double.infinity,
       child: Column(
-<<<<<<< HEAD
         crossAxisAlignment:
             CrossAxisAlignment.start,
-=======
-        crossAxisAlignment: CrossAxisAlignment.start,
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
         children: [
           Row(
             children: [
               Text(
-<<<<<<< HEAD
                 localizations.badges
                     .toUpperCase(),
                 style: TextStyle(
@@ -285,17 +235,10 @@ class BadgesSection extends StatelessWidget {
                       .onSurfaceVariant,
                   fontWeight:
                       FontWeight.bold,
-=======
-                "BADGES",
-                style: TextStyle(
-                  color: colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.bold,
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
                 ),
               ),
               const Spacer(),
               Text(
-<<<<<<< HEAD
                 localizations.badgesEarned(
                   earnedCount,
                   badges.length,
@@ -305,17 +248,10 @@ class BadgesSection extends StatelessWidget {
                       colorScheme.primary,
                   fontWeight:
                       FontWeight.bold,
-=======
-                "4/6 earned",
-                style: TextStyle(
-                  color: colorScheme.primary,
-                  fontWeight: FontWeight.bold,
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
                 ),
               ),
             ],
           ),
-<<<<<<< HEAD
           const SizedBox(
             height: 18,
           ),
@@ -332,22 +268,11 @@ class BadgesSection extends StatelessWidget {
               } else if (constraints
                       .maxWidth >=
                   700) {
-=======
-          const SizedBox(height: 18),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              int crossAxisCount = 3;
-
-              if (constraints.maxWidth >= 1000) {
-                crossAxisCount = 6;
-              } else if (constraints.maxWidth >= 700) {
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
                 crossAxisCount = 4;
               }
 
               return GridView.builder(
                 shrinkWrap: true,
-<<<<<<< HEAD
                 physics:
                     const NeverScrollableScrollPhysics(),
                 itemCount:
@@ -370,19 +295,6 @@ class BadgesSection extends StatelessWidget {
                   return BadgeCard(
                     badge:
                         badges[index],
-=======
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: badges.length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: crossAxisCount,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 1.1,
-                ),
-                itemBuilder: (context, index) {
-                  return BadgeCard(
-                    badge: badges[index],
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
                   );
                 },
               );

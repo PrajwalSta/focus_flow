@@ -1,19 +1,12 @@
 import 'package:flutter/material.dart';
 
-<<<<<<< HEAD
 import '../../../l10n/app_localizations.dart';
-=======
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 import '../../../models/notification_setting.dart';
 import 'custom_switch.dart';
 
 class NotificationTile extends StatelessWidget {
   final NotificationSetting setting;
-<<<<<<< HEAD
   final ValueChanged<bool>? onChanged;
-=======
-  final ValueChanged<bool> onChanged;
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
   final bool showDivider;
 
   const NotificationTile({
@@ -23,7 +16,6 @@ class NotificationTile extends StatelessWidget {
     this.showDivider = true,
   });
 
-<<<<<<< HEAD
   String _localizedTitle(
     AppLocalizations localizations,
   ) {
@@ -101,22 +93,12 @@ class NotificationTile extends StatelessWidget {
 
     final AppLocalizations localizations =
         AppLocalizations.of(context)!;
-=======
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 
     return Column(
       children: [
         Padding(
-<<<<<<< HEAD
           padding:
               const EdgeInsets.symmetric(
-=======
-          padding: const EdgeInsets.symmetric(
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
             horizontal: 18,
             vertical: 14,
           ),
@@ -126,14 +108,10 @@ class NotificationTile extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-<<<<<<< HEAD
                   color: setting.color
                       .withValues(
                     alpha: 0.15,
                   ),
-=======
-                  color: setting.color.withValues(alpha: 0.15),
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -143,7 +121,6 @@ class NotificationTile extends StatelessWidget {
                 ),
               ),
 
-<<<<<<< HEAD
               const SizedBox(
                 width: 15,
               ),
@@ -180,28 +157,6 @@ class NotificationTile extends StatelessWidget {
                           ?.copyWith(
                         color: colorScheme
                             .onSurfaceVariant,
-=======
-              const SizedBox(width: 15),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      setting.title,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: colorScheme.onSurface,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-
-                    const SizedBox(height: 3),
-
-                    Text(
-                      setting.subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
                       ),
                     ),
                   ],
@@ -220,14 +175,10 @@ class NotificationTile extends StatelessWidget {
           Divider(
             indent: 72,
             height: 1,
-<<<<<<< HEAD
             color: theme.dividerColor
                 .withValues(
               alpha: 0.5,
             ),
-=======
-            color: theme.dividerColor.withValues(alpha: 0.5),
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
           ),
       ],
     );

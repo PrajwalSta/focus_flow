@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-<<<<<<< HEAD
 import '../../../l10n/app_localizations.dart';
 
 class ProfileAvatar extends StatelessWidget {
@@ -89,78 +88,12 @@ class ProfileAvatar extends StatelessWidget {
                 ?.copyWith(
               fontWeight:
                   FontWeight.bold,
-=======
-class ProfileAvatar extends StatelessWidget {
-  const ProfileAvatar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    return SizedBox(
-      width: double.infinity,
-      child: Column(
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF2A2250)
-                      : const Color(0xFFF1ECFF),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: colorScheme.primary,
-                    width: 2,
-                  ),
-                ),
-                child: Icon(
-                  Icons.person,
-                  size: 56,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-              Positioned(
-                right: -4,
-                top: -4,
-                child: Container(
-                  width: 24,
-                  height: 24,
-                  decoration: const BoxDecoration(
-                    color: Colors.amber,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.star,
-                    size: 13,
-                    color: Colors.black,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 20),
-
-          Text(
-            "Project User",
-            textAlign: TextAlign.center,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              color: colorScheme.onSurface,
-              fontWeight: FontWeight.w700,
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
             ),
           ),
 
           const SizedBox(height: 6),
 
           Text(
-<<<<<<< HEAD
             displayBio,
             textAlign: TextAlign.center,
             style: theme
@@ -168,19 +101,12 @@ class ProfileAvatar extends StatelessWidget {
                 ?.copyWith(
               color: theme.colorScheme
                   .onSurfaceVariant,
-=======
-            "Focused on building better habits ✨",
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
             ),
           ),
 
           const SizedBox(height: 14),
 
           Container(
-<<<<<<< HEAD
             padding:
                 const EdgeInsets.symmetric(
               horizontal: 16,
@@ -201,24 +127,6 @@ class ProfileAvatar extends StatelessWidget {
                 color: Colors.amber,
                 fontWeight:
                     FontWeight.bold,
-=======
-            padding: const EdgeInsets.symmetric(
-              horizontal: 18,
-              vertical: 8,
-            ),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? const Color(0xFF32270F)
-                  : const Color(0xFFFFF4D6),
-              borderRadius: BorderRadius.circular(30),
-            ),
-            child: const Text(
-              "🏆 Pro Member • Level 12",
-              style: TextStyle(
-                color: Colors.amber,
-                fontWeight: FontWeight.w600,
-                fontSize: 12,
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
               ),
             ),
           ),
@@ -226,7 +134,6 @@ class ProfileAvatar extends StatelessWidget {
       ),
     );
   }
-<<<<<<< HEAD
 
   Widget _buildDefaultAvatar(
     ThemeData theme,
@@ -242,6 +149,4 @@ class ProfileAvatar extends StatelessWidget {
       ),
     );
   }
-=======
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 }

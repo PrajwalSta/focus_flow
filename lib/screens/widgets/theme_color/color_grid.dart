@@ -18,7 +18,6 @@ class ColorGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
-<<<<<<< HEAD
       builder: (
         BuildContext context,
         BoxConstraints constraints,
@@ -35,18 +34,10 @@ class ColorGrid extends StatelessWidget {
         } else if (availableWidth < 420) {
           crossAxisCount = 2;
           childAspectRatio = 1.02;
-=======
-      builder: (context, constraints) {
-        int crossAxisCount = 3;
-
-        if (constraints.maxWidth < 360) {
-          crossAxisCount = 2;
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
         }
 
         return GridView.builder(
           shrinkWrap: true,
-<<<<<<< HEAD
           physics:
               const NeverScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
@@ -80,22 +71,6 @@ class ColorGrid extends StatelessWidget {
                   onSelected(index);
                 }
               },
-=======
-          physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          itemCount: colors.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            crossAxisSpacing: 14,
-            mainAxisSpacing: 14,
-            childAspectRatio: 0.95,
-          ),
-          itemBuilder: (context, index) {
-            return ColorCard(
-              color: colors[index],
-              isSelected: selectedIndex == index,
-              onTap: () => onSelected(index),
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
             );
           },
         );

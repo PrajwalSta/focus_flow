@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -8,10 +7,6 @@ import '../../l10n/app_localizations.dart';
 import '../../../models/profile/profile_model.dart';
 import '../../services/profile/badge_service.dart';
 import '../../services/profile/profile_service.dart';
-=======
-import 'package:flutter/material.dart';
-
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 import '../main_screen.dart';
 import '../theme/app_constants.dart';
 import '../widgets/bottom_nav_bar.dart';
@@ -20,7 +15,6 @@ import '../widgets/profile/profile_avatar.dart';
 import '../widgets/profile/profile_header.dart';
 import '../widgets/profile/profile_stats.dart';
 import '../widgets/profile/recent_activity.dart';
-<<<<<<< HEAD
 import 'edit_profile_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -285,13 +279,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
     }
 
-=======
-
-class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
-
-  void _changePage(BuildContext context, int index) {
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
@@ -299,7 +286,6 @@ class ProfileScreen extends StatelessWidget {
           initialIndex: index,
         ),
       ),
-<<<<<<< HEAD
       (Route<dynamic> route) => false,
     );
   }
@@ -369,22 +355,6 @@ class ProfileScreen extends StatelessWidget {
             context,
             index,
           );
-=======
-      (route) => false,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 4,
-        onTap: (index) {
-          _changePage(context, index);
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
         },
       ),
       body: SafeArea(
@@ -392,33 +362,13 @@ class ProfileScreen extends StatelessWidget {
           padding: const EdgeInsets.all(
             AppConstants.screen,
           ),
-<<<<<<< HEAD
           child: _buildBody(
             localizations,
-=======
-          child: const SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ProfileHeader(),
-                SizedBox(height: 24),
-                ProfileAvatar(),
-                SizedBox(height: 28),
-                ProfileStats(),
-                SizedBox(height: 30),
-                BadgesSection(),
-                SizedBox(height: 30),
-                RecentActivity(),
-                SizedBox(height: 30),
-              ],
-            ),
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
           ),
         ),
       ),
     );
   }
-<<<<<<< HEAD
 
   Widget _buildBody(
     AppLocalizations localizations,
@@ -539,6 +489,4 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
   }
-=======
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 }

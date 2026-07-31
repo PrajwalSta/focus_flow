@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -10,14 +9,6 @@ import '../../services/clock/world_clock_service.dart';
 import '../widgets/clocks/world_clock_card.dart';
 
 class WorldClocksScreen extends StatefulWidget {
-=======
-import 'package:flutter/material.dart';
-
-import '../../data/world_clock_data.dart';
-import '../widgets/clocks/world_clock_card.dart';
-
-class WorldClocksScreen extends StatelessWidget {
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
   final bool showBottomNavigationBar;
 
   const WorldClocksScreen({
@@ -26,7 +17,6 @@ class WorldClocksScreen extends StatelessWidget {
   });
 
   @override
-<<<<<<< HEAD
   State<WorldClocksScreen> createState() =>
       _WorldClocksScreenState();
 }
@@ -859,24 +849,12 @@ class _WorldClocksScreenState
               const EdgeInsets.all(
             20,
           ),
-=======
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
           child: Column(
             children: [
               Row(
                 children: [
                   Icon(
                     Icons.public,
-<<<<<<< HEAD
                     color:
                         colorScheme.primary,
                   ),
@@ -959,43 +937,10 @@ class _WorldClocksScreenState
                               ),
                       ),
                     ),
-=======
-                    color: colorScheme.primary,
-                  ),
-
-                  const SizedBox(width: 8),
-
-                  Text(
-                    "World Clocks",
-                    style: TextStyle(
-                      color: colorScheme.onSurface,
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  const Spacer(),
-
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: theme.cardColor,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: theme.dividerColor.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.add,
-                      color: colorScheme.primary,
-                    ),
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
                   ),
                 ],
               ),
 
-<<<<<<< HEAD
               const SizedBox(
                 height: 20,
               ),
@@ -1006,18 +951,6 @@ class _WorldClocksScreenState
                   theme,
                   colorScheme,
                   localizations,
-=======
-              const SizedBox(height: 20),
-
-              Expanded(
-                child: ListView.builder(
-                  itemCount: worldClocks.length,
-                  itemBuilder: (context, index) {
-                    return WorldClockCard(
-                      clock: worldClocks[index],
-                    );
-                  },
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
                 ),
               ),
             ],
@@ -1026,7 +959,6 @@ class _WorldClocksScreenState
       ),
     );
   }
-<<<<<<< HEAD
 
   Widget _buildClockContent(
     ThemeData theme,
@@ -1199,6 +1131,4 @@ class _WorldClocksScreenState
       ),
     );
   }
-=======
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 }

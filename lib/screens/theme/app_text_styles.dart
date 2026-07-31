@@ -78,15 +78,11 @@ class AppTextStyles {
     fontSize: 11,
   );
 
-<<<<<<< HEAD
   static const TextStyle buttonText = TextStyle(
     color: Colors.white,
     fontWeight: FontWeight.bold,
     fontSize: 14,
   );
-=======
-  static TextStyle? get buttonText => null;
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 
   //theme screen text styles
   static const button = TextStyle(

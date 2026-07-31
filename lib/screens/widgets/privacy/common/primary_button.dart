@@ -1,14 +1,5 @@
 import 'package:flutter/material.dart';
 
-<<<<<<< HEAD
-=======
-/// ===============================================================
-/// PrimaryButton
-/// ---------------------------------------------------------------
-/// Main button used across the application.
-/// ===============================================================
-
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 class PrimaryButton extends StatelessWidget {
   final String title;
   final VoidCallback onPressed;
@@ -25,18 +16,13 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-<<<<<<< HEAD
     final ColorScheme colorScheme =
         Theme.of(context).colorScheme;
-=======
-    final colorScheme = Theme.of(context).colorScheme;
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 
     return SizedBox(
       width: double.infinity,
       height: 50,
       child: ElevatedButton(
-<<<<<<< HEAD
         onPressed:
             loading ? null : onPressed,
         style: ElevatedButton.styleFrom(
@@ -58,14 +44,10 @@ class PrimaryButton extends StatelessWidget {
             ),
           ),
         ),
-=======
-        onPressed: loading ? null : onPressed,
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
         child: loading
             ? SizedBox(
                 height: 22,
                 width: 22,
-<<<<<<< HEAD
                 child:
                     CircularProgressIndicator(
                   strokeWidth: 2,
@@ -93,26 +75,6 @@ class PrimaryButton extends StatelessWidget {
                       fontSize: 15,
                       fontWeight:
                           FontWeight.w600,
-=======
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: colorScheme.onPrimary,
-                ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: 18),
-                    const SizedBox(width: 8),
-                  ],
-                  Text(
-                    title,
-                    style: TextStyle(
-                      color: colorScheme.onPrimary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
                     ),
                   ),
                 ],

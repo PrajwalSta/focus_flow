@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -411,35 +410,10 @@ class MyApp extends StatelessWidget {
   Widget build(
     BuildContext context,
   ) {
-=======
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-
-import 'screens/splash/splash_screen.dart';
-import 'screens/theme/app_theme.dart';
-import 'screens/theme/theme_provider.dart';
-
-
-void main() {
-  runApp(
-    ChangeNotifierProvider(
-      create: (_) => ThemeProvider(),
-      child: const MyApp(),
-    ),
-  );
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
     return const FocusGlowApp();
   }
 }
 
-<<<<<<< HEAD
 class FocusGlowApp
     extends StatelessWidget {
   const FocusGlowApp({
@@ -503,22 +477,3 @@ class FocusGlowApp
     );
   }
 }
-=======
-class FocusGlowApp extends StatelessWidget {
-  const FocusGlowApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final themeProvider = context.watch<ThemeProvider>();
-
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Focus Glow',
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: themeProvider.themeMode,
-      home: const SplashScreen(),
-    );
-  }
-}
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52

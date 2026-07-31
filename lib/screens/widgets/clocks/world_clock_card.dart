@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/world_clock.dart';
-<<<<<<< HEAD
 import '../../../services/clock/timezone_service.dart';
-=======
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 
 class WorldClockCard extends StatelessWidget {
   final WorldClock clock;
@@ -85,13 +82,9 @@ class WorldClockCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-<<<<<<< HEAD
                 TimezoneService.formattedTime(
                   clock.timezoneName,
                 ),
-=======
-                clock.time,
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
                 style: TextStyle(
                   color: colorScheme.onSurface,
                   fontSize: 28,
@@ -99,13 +92,9 @@ class WorldClockCard extends StatelessWidget {
                 ),
               ),
               Text(
-<<<<<<< HEAD
                 TimezoneService.period(
                   clock.timezoneName,
                 ),
-=======
-                clock.period,
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
                 style: TextStyle(
                   color: Colors.amber.shade600,
                   fontSize: 11,

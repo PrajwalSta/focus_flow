@@ -3,7 +3,6 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
-<<<<<<< HEAD
   flutter_timezone
   gtk
   url_launcher_linux
@@ -11,11 +10,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST
   jni
-=======
-)
-
-list(APPEND FLUTTER_FFI_PLUGIN_LIST
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 )
 
 set(PLUGIN_BUNDLED_LIBRARIES)

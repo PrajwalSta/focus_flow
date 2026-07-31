@@ -16,40 +16,21 @@ class MainScreen extends StatefulWidget {
   });
 
   @override
-<<<<<<< HEAD
-  State<MainScreen> createState() =>
-      _MainScreenState();
-=======
   State<MainScreen> createState() => _MainScreenState();
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 }
 
 class _MainScreenState extends State<MainScreen> {
   late int currentIndex;
 
-<<<<<<< HEAD
   int sleepSettingsRefreshVersion = 0;
   int scheduleRefreshVersion = 0;
-=======
-  final List<Widget> pages = const [
-    HomeScreen(),
-    ScheduleScreen(),
-    StatisticsScreen(),
-    WorldClocksScreen(),
-    SettingsScreen(),
-  ];
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
 
   @override
   void initState() {
     super.initState();
 
-<<<<<<< HEAD
     if (widget.initialIndex >= 0 &&
         widget.initialIndex < 5) {
-=======
-    if (widget.initialIndex >= 0 && widget.initialIndex < pages.length) {
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
       currentIndex = widget.initialIndex;
     } else {
       currentIndex = 0;
@@ -57,11 +38,7 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   void changePage(int index) {
-<<<<<<< HEAD
     if (index < 0 || index >= 5) {
-=======
-    if (index < 0 || index >= pages.length) {
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
       return;
     }
 
@@ -70,7 +47,6 @@ class _MainScreenState extends State<MainScreen> {
     });
   }
 
-<<<<<<< HEAD
   void _refreshSleepSettings() {
     setState(() {
       sleepSettingsRefreshVersion++;
@@ -93,30 +69,19 @@ class _MainScreenState extends State<MainScreen> {
       HomeScreen(
         sleepSettingsRefreshVersion:
             sleepSettingsRefreshVersion,
-
-        // Added: Home reloads when schedules change.
         scheduleRefreshVersion:
             scheduleRefreshVersion,
-
         onScheduleUpdated:
             _refreshSchedules,
-
-        // Open the Schedule bottom navigation page.
         onOpenSchedule:
             _openScheduleScreen,
       ),
-
       ScheduleScreen(
-        // Added: Notify MainScreen after add,
-        // complete, or delete.
         onScheduleUpdated:
             _refreshSchedules,
       ),
-
       const StatisticsScreen(),
-
       const WorldClocksScreen(),
-
       SettingsScreen(
         onSleepSettingsUpdated:
             _refreshSleepSettings,
@@ -127,12 +92,6 @@ class _MainScreenState extends State<MainScreen> {
       backgroundColor:
           Theme.of(context)
               .scaffoldBackgroundColor,
-=======
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
->>>>>>> 6ca8d9bdc038ff7183e228f83d8c82416f5a2a52
       body: IndexedStack(
         index: currentIndex,
         children: pages,
